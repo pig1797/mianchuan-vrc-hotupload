@@ -1,42 +1,49 @@
-# VRC 热上传（v2.0 · Pure Rust 单文件版）
+<p align="center">
+  <strong>English</strong> |
+  <a href="README.zh-CN.md">简体中文</a> |
+  <a href="README.ja.md">日本語</a> |
+  <a href="README.ko.md">한국어</a>
+</p>
 
-作者：眠川
+# Mianchuan VRC Hot Uploader (v2.0 · Pure Rust Single-File Edition)
 
-许可证：GNU AGPL-3.0（`AGPL-3.0-only`），完整条款见 [LICENSE](LICENSE)。
+**Author:** Mianchuan (眠川)  
+**License:** GNU AGPL-3.0 (`AGPL-3.0-only`) — see [LICENSE](LICENSE).
 
-Windows 桌面工具，支持 VRCA 模型上传、VRCW 世界上传、PC / Quest 双端世界配对、文件夹扫描、断点续传、结构化上传回执以及我的模型批量下载（含封面与简介）。本地处理资源包，使用 VRChat 账号登录。
+A standalone Windows desktop tool for uploading VRChat `.vrca` avatars and `.vrcw` worlds without Unity, featuring PC / Quest dual-platform world pairing, folder scanning, resumable checkpoints, structured upload receipts, batch avatar downloading (with covers and descriptions), and **built-in live switching between English, Simplified Chinese, Japanese, and Korean**.
 
-## 二次开发与署名
+## Derivatives & Attribution
 
-欢迎在遵守 AGPL-3.0 许可证的前提下进行二次开发、修改和再分发。请保留本项目原有的作者署名与许可声明，并在衍生项目的作者介绍、关于页面或 README 中清晰注明：**原作者：眠川**。
+Forking, modifying, and redistributing under the terms of GNU AGPL-3.0 are welcome. Please keep the original author attribution and license notices, and clearly state **`Original Author: Mianchuan (原作者：眠川)`** in your project's author bio, About page, or README.
 
-你可以同时署上自己的名字，并说明所做的修改；请勿将原项目冒充为完全独立原创，也不要让衍生版本看起来像是由原作者发布或背书。本说明用于明确署名与来源，不改变 AGPL-3.0 许可证授予的权利及规定的义务；第三方组件的署名与许可仍须保留。
+You may also list your own name and describe your changes; do not present a derivative as an independent original work or imply official endorsement by the original author. This notice clarifies attribution only and does not alter the rights or obligations of AGPL-3.0; third-party notices must also be preserved.
 
-## v2.0 架构亮点
+## Highlights (v2.0)
 
-- **纯 Rust + WebView2 单文件静态编译（约 3 MB）**：静态链接 7-Zip LZMA SDK（`/MT`），零第三方 DLL 依赖，不再需要 `.NET Framework`、`AssetsTools.NET.dll`、`class.tpk`、`xz.exe` 或旧版 `librsync.net.dll`。
-- **完整六页面工作台**：
-  - `01 模型上传`：实时封面预览（默认内置中性山景图）、快速预检、锁定单流原生 LZMA 重打包、服务器安全分析与失败自动回滚。
-  - `02 世界上传`：PC / Quest 单端或双端上传、实时封面预览、平台探测、遵循 Udon Code Signing 边界（仅透传 VRCF 内嵌签名或用户提供的官方签名 `.txt`，不修改 Udon 程序字节、不伪造签名）。
-  - `03 文件夹扫描`：递归扫描 `.vrca` / `.vrcw`，自动配对同目录 PC + Quest 世界、封面与简介文件并一键载入表单。
-  - `04 上传队列 & 断点续传`：模型（紫）/ 世界（琥珀）醒目区分 + 封面缩略图、三阶段实时进度条、内嵌/记事本日志查看、中断任务断点恢复。
-  - `05 我的模型下载`：拉取列表后自动 6 线程后台并发预载全部封面并本地缓存、行内缩略图 + 右侧封面/简介预览面板、支持批量同时导出 `.vrca` + 封面图片 + `简介.txt`。
-  - `06 上传回执与历史`：记录源文件与成品包 SHA-256、UnityFS 差异摘要与分层服务端状态。
-- **无头 CLI 模式**：支持 `--self-test`、`--preflight`、`--hotswap-avatar`、`--hotswap-world`、`--probe-world`、`--rsync-sig`、`--world-sign`。
+- **Single-File Pure Rust + WebView2 (~3 MB)**: Statically links the 7-Zip LZMA SDK (`/MT`) with zero external third-party DLLs (no `.NET Framework`, `AssetsTools.NET.dll`, `class.tpk`, `xz.exe`, or legacy `librsync.net.dll`).
+- **4-Language Live UI**: Auto-detects system language on startup and lets you switch between `中文 / EN / 日本語 / 한국어` instantly without restarting.
+- **6-Page Desktop Workspace**:
+  - `01 Avatar Upload`: Live cover preview (with built-in neutral default cover), quick preflight, locked single-stream native LZMA repack, server security analysis polling, and automatic rollback on failure/cancel.
+  - `02 World Upload`: PC / Quest single or dual-platform upload, live cover preview, platform probing, strict Udon Code Signing boundary (only passes through embedded VRCF signatures or user-provided official `.txt` signatures; never modifies Udon bytecode or forges signatures).
+  - `03 Folder Scan`: Recursively scans `.vrca` / `.vrcw`, automatically pairs PC + Quest worlds, covers, and description files.
+  - `04 Queue & Resume`: Distinct visual cards for Avatars (violet) vs Worlds (amber) with cover thumbnails, 3-stage live progress, inline & Notepad log viewer, and resumable checkpoints for failed/interrupted jobs.
+  - `05 Avatar Download`: Automatically prefetches all remote covers in the background with 6 concurrent workers + local disk cache, inline row thumbnails + right-hand cover/description preview panel, and optional batch export of `.vrca` + cover image + description `.txt`.
+  - `06 Upload Receipts`: Records source/output SHA-256, UnityFS diff summary, and layered server status.
+- **Headless CLI**: Supports `--self-test`, `--preflight`, `--hotswap-avatar`, `--hotswap-world`, `--probe-world`, `--rsync-sig`, and `--world-sign`.
 
-## 快速开始
+## Quick Start
 
-运行环境：Windows 10/11 x64（系统自带 Microsoft Edge WebView2 Runtime），以及可访问 VRChat API 和文件服务的网络。无需安装 Unity，无需卡密或自建授权服务器。本项目不是 VRChat 官方产品。
+Requirements: Windows 10/11 x64 (with Microsoft Edge WebView2 Runtime) and network access to VRChat API/file services. No Unity, no license key, and no external activation server required. Not an official VRChat product.
 
-1. 前往 [Releases](https://github.com/pig1797/mianchuan-vrc-hotupload/releases/latest) 下载最新的单文件可执行程序 `MianchuanUploader-v2.0.0-windows-x64.exe`。
-2. 双击运行，在左下角登录 VRChat 账号（支持 TOTP / Email OTP 二次验证）。
-3. 在「模型上传」或「世界上传」选择资源包、确认名称与封面预览后点击开始上传，在「上传队列」查看实时进度与日志。
+1. Download the single-file executable `MianchuanUploader-v2.0.1-windows-x64.exe` from [Releases](https://github.com/pig1797/mianchuan-vrc-hotupload/releases/latest).
+2. Double-click to launch and sign in to VRChat in the bottom-left panel (supports TOTP / Email OTP 2FA).
+3. Pick your `.vrca` or `.vrcw`, confirm name and cover preview, and start uploading.
 
-只处理你拥有或已获授权使用的资源。最终上传权限、大小限制和安全分析结果由 VRChat 决定；本工具不保证所有输入包均能通过。公开仓库地址：[pig1797/mianchuan-vrc-hotupload](https://github.com/pig1797/mianchuan-vrc-hotupload)。
+Only process assets you own or are authorized to use. Final upload permissions, size limits, and security analysis results are determined by VRChat.
 
-## 从源码构建
+## Build from Source
 
-需要 Windows x64 Rust（MSVC 工具链）与 Visual Studio C++ 生成工具：
+Requires Windows x64 Rust (MSVC toolchain) and Visual Studio C++ Build Tools:
 
 ```powershell
 cargo test
@@ -44,26 +51,12 @@ cargo build --release
 .\target\release\mianchuan-uploader.exe --self-test
 ```
 
-编译产物位于 `target\release\mianchuan-uploader.exe`（通过 `.cargo/config.toml` 自动启用 `+crt-static` 静态链接）。
+The output binary is generated at `target\release\mianchuan-uploader.exe` (statically linked via `.cargo/config.toml`).
 
-## 目录结构
+## Security & Privacy
 
-| 路径 | 内容 |
-| --- | --- |
-| `src/main.rs` | CLI 入口、WebView2 宿主与 IPC 路由 |
-| `src/ui_html.rs` | 内嵌六页面前端界面 |
-| `src/pipeline.rs` | 上传队列调度、断点续传、回执记录与文件夹扫描 |
-| `src/vrc_api.rs` | VRChat API 客户端、分片上传、安全分析轮询与模型下载 |
-| `src/unityfs.rs` / `src/serialized_file.rs` / `src/typetree.rs` | 纯 Rust UnityFS / SerializedFile / TypeTree 解析与写回 |
-| `src/hotswap.rs` / `src/preflight.rs` / `src/cab_patch.rs` | Blueprint ID / CAB 改写与上传前/后预检 |
-| `src/rsync_sig.rs` / `src/world_sign.rs` / `src/auth_store.rs` | 纯 Rust librsync 签名、VRCF 世界签名提取与 DPAPI 会话存储 |
-| `native/` | 7-Zip LZMA SDK 静态编译桥接 |
-| `_runtime/` | 运行时自动生成的日志、断点、回执与封面缓存（不提交到 Git） |
+Account sessions are stored per Windows user under `%LOCALAPPDATA%\Mianchuan.VrcHotUpload` and encrypted with Windows DPAPI. Do not share that directory, and review logs before sharing them publicly.
 
-账号会话独立存储在当前用户的 `%LOCALAPPDATA%\Mianchuan.VrcHotUpload`，使用 Windows 当前用户的 DPAPI 保护。请勿分享该目录；公开日志前也应检查账号信息和本地路径。
+## License
 
-## 许可
-
-本项目维护的代码采用 GNU Affero General Public License 第 3 版（`AGPL-3.0-only`）。修改和分发时应遵守该许可证；通过网络向用户提供修改后的程序服务时，应按其第 13 条提供对应源码的获取方式。
-
-第三方依赖保留各自的许可证和版权声明，见 [THIRD-PARTY.md](THIRD-PARTY.md)。旧版 C# 实现保留在 Git 历史提交与 `v1-legacy-csharp` 标签中。
+Maintained code in this repository is licensed under **GNU AGPL-3.0 (`AGPL-3.0-only`)**. Third-party components retain their respective licenses; see [THIRD-PARTY.md](THIRD-PARTY.md). The legacy C# implementation is archived at tag [`v1-legacy-csharp`](https://github.com/pig1797/mianchuan-vrc-hotupload/tree/v1-legacy-csharp).

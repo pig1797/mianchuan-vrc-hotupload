@@ -35,6 +35,13 @@ html, body {
 .brand { padding: 6px 8px 10px; border-bottom: 1px solid var(--border); }
 .brand h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: .3px; }
 .brand .sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
+.lang-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 8px; }
+.lang-btn {
+  background: var(--panel-2); color: var(--muted); border: 1px solid var(--border);
+  border-radius: 6px; padding: 3px 0; font-size: 11px; cursor: pointer; text-align: center;
+}
+.lang-btn:hover { color: #fff; border-color: var(--accent); }
+.lang-btn.active { background: rgba(76,141,255,.22); border-color: var(--accent); color: #fff; font-weight: 600; }
 .nav { display: flex; flex-direction: column; gap: 4px; flex: 1; overflow-y: auto; }
 .nav-btn {
   display: flex; align-items: center; justify-content: space-between;
@@ -192,6 +199,12 @@ button.danger:hover:not(:disabled) { background: rgba(255,92,108,.3); color: #ff
     <div class="brand">
       <h1>眠川 VRC 热上传</h1>
       <div class="sub">v2.0 · Pure Rust 单文件架构</div>
+      <div class="lang-bar" id="langBar">
+        <button class="lang-btn" data-lang="zh">中文</button>
+        <button class="lang-btn" data-lang="en">EN</button>
+        <button class="lang-btn" data-lang="ja">日本語</button>
+        <button class="lang-btn" data-lang="ko">한국어</button>
+      </div>
     </div>
     <nav class="nav">
       <button class="nav-btn active" data-page="avatar"><span>01 模型上传</span></button>
@@ -1268,6 +1281,316 @@ button.danger:hover:not(:disabled) { background: rgba(255,92,108,.3); color: #ff
     }).join("");
   }
 
+  // 4-Language Live Switcher (zh / en / ja / ko)
+  const I18N_DICT = {
+    "眠川 VRC 热上传": { en: "Mianchuan VRC Uploader", ja: "眠川 VRC アップローダー", ko: "몐촨 VRC 업로더" },
+    "v2.0 · Pure Rust 单文件架构": { en: "v2.0 · Pure Rust Single-File", ja: "v2.0 · Pure Rust 単一ファイル", ko: "v2.0 · Pure Rust 단일 파일" },
+    "01 模型上传": { en: "01 Avatar Upload", ja: "01 アバター", ko: "01 아바타 업로드" },
+    "02 世界上传": { en: "02 World Upload", ja: "02 ワールド", ko: "02 월드 업로드" },
+    "03 文件夹扫描": { en: "03 Folder Scan", ja: "03 フォルダスキャン", ko: "03 폴더 스캔" },
+    "04 队列 & 断点续传": { en: "04 Queue & Resume", ja: "04 キュー & 再開", ko: "04 대기열 & 이어올리기" },
+    "05 模型下载": { en: "05 Avatar Download", ja: "05 ダウンロード", ko: "05 아바타 다운로드" },
+    "06 上传回执与历史": { en: "06 Upload Receipts", ja: "06 アップロード履歴", ko: "06 업로드 영수증" },
+    "未登录": { en: "Signed Out", ja: "未ログイン", ko: "로그인 안 됨" },
+    "已登录": { en: "Signed In", ja: "ログイン中", ko: "로그인됨" },
+    "VRChat 用户名 / 邮箱": { en: "VRChat Username / Email", ja: "VRChat ユーザー名 / メール", ko: "VRChat 아이디 / 이메일" },
+    "密码": { en: "Password", ja: "パスワード", ko: "비밀번호" },
+    "登录 VRChat": { en: "Sign In to VRChat", ja: "VRChat にログイン", ko: "VRChat 로그인" },
+    "登录中...": { en: "Signing in...", ja: "ログイン中...", ko: "로그인 중..." },
+    "请输入 2FA 验证码": { en: "Enter 2FA code", ja: "2FA コードを入力", ko: "2FA 인증 코드 입력" },
+    "请输入邮箱一次性验证码 (Email OTP)": { en: "Enter Email OTP code", ja: "メール OTP コードを入力", ko: "이메일 OTP 코드 입력" },
+    "请输入验证器 6 位动态码 (TOTP)": { en: "Enter 6-digit TOTP code", ja: "6桁の TOTP コードを入力", ko: "6자리 TOTP 코드 입력" },
+    "6位验证码": { en: "6-digit code", ja: "6桁コード", ko: "6자리 코드" },
+    "验证": { en: "Verify", ja: "認証", ko: "인증" },
+    "返回": { en: "Back", ja: "戻る", ko: "뒤로" },
+    "校验会话": { en: "Verify Session", ja: "セッション確認", ko: "세션 확인" },
+    "退出": { en: "Sign Out", ja: "ログアウト", ko: "로그아웃" },
+    "日志目录": { en: "Logs", ja: "ログ", ko: "로그 폴더" },
+    "回执目录": { en: "Receipts", ja: "履歴", ko: "영수증 폴더" },
+    "01 模型上传 (.vrca)": { en: "01 Avatar Upload (.vrca)", ja: "01 アバターアップロード (.vrca)", ko: "01 아바타 업로드 (.vrca)" },
+    "原始文件全程只读；锁定单流原生 LZMA (dict=2MiB) 重打包，改写后自动复检并执行服务器安全分析与失败回滚。": {
+      en: "Source files stay read-only. Repacks with single-stream native LZMA (dict=2MiB), re-verifies, polls server security analysis, and auto-rolls back on failure.",
+      ja: "元ファイルは読み取り専用。ネイティブ単一ストリーム LZMA (dict=2MiB) で再パックし、事前再検証・サーバー解析・失敗時自動ロールバックを行います。",
+      ko: "원본 파일은 읽기 전용으로 유지됩니다. 단일 스트림 네이티브 LZMA(dict=2MiB)로 리팩 후 재검증, 서버 보안 분석 및 실패 시 자동 롤백을 수행합니다."
+    },
+    "VRCA 文件路径 *": { en: "VRCA File Path *", ja: "VRCA ファイルパス *", ko: "VRCA 파일 경로 *" },
+    "选择 .vrca 文件...": { en: "Select a .vrca file...", ja: ".vrca ファイルを選択...", ko: ".vrca 파일 선택..." },
+    "浏览": { en: "Browse", ja: "参照", ko: "찾아보기" },
+    "快速预检": { en: "Preflight", ja: "事前チェック", ko: "사전 검사" },
+    "预检中...": { en: "Checking...", ja: "チェック中...", ko: "검사 중..." },
+    "模型名称": { en: "Avatar Name", ja: "アバター名", ko: "아바타 이름" },
+    "留空默认使用文件名": { en: "Leave blank to use file name", ja: "空欄時はファイル名を使用", ko: "비워두면 파일 이름 사용" },
+    "可见范围": { en: "Release Status", ja: "公開範囲", ko: "공개 범위" },
+    "Private (仅自己可见)": { en: "Private (Only Me)", ja: "Private (非公開)", ko: "Private (비공개)" },
+    "Public (公开)": { en: "Public", ja: "Public (公開)", ko: "Public (공개)" },
+    "Private (私有)": { en: "Private", ja: "Private (非公開)", ko: "Private (비공개)" },
+    "模型简介": { en: "Description", ja: "説明文", ko: "아바타 설명" },
+    "可选": { en: "Optional", ja: "任意", ko: "선택 사항" },
+    "封面图片 (PNG/JPG/WebP，<= 3 MiB；留空自动使用内置默认封面)": {
+      en: "Cover Image (PNG/JPG/WebP, <= 3 MiB; blank uses built-in neutral cover)",
+      ja: "カバー画像 (PNG/JPG/WebP、3 MiB 以下；空欄時は内蔵デフォルト画像)",
+      ko: "커버 이미지 (PNG/JPG/WebP, <= 3 MiB; 비워두면 기본 커버 사용)"
+    },
+    "内置默认封面": { en: "Default Cover", ja: "デフォルト画像", ko: "기본 커버" },
+    "留空使用默认封面": { en: "Leave blank for default cover", ja: "空欄時はデフォルト画像を使用", ko: "비워두면 기본 커버 사용" },
+    "选择封面": { en: "Pick Cover", ja: "画像を選択", ko: "커버 선택" },
+    "清空": { en: "Clear", ja: "クリア", ko: "지우기" },
+    "上传时将直接显示此封面，队列卡片也会同步展示缩略图。": {
+      en: "This cover will be uploaded and displayed as a thumbnail on queue cards.",
+      ja: "このカバー画像がアップロードされ、キューカードにもサムネイル表示されます。",
+      ko: "이 커버가 업로드되며 대기열 카드에도 썸네일로 표시됩니다."
+    },
+    "开始上传模型": { en: "Start Avatar Upload", ja: "アバターをアップロード", ko: "아바타 업로드 시작" },
+    "预检报告": { en: "Preflight Report", ja: "事前チェック結果", ko: "사전 검사 보고서" },
+    "02 世界上传 (.vrcw)": { en: "02 World Upload (.vrcw)", ja: "02 ワールドアップロード (.vrcw)", ko: "02 월드 업로드 (.vrcw)" },
+    "支持 PC / Quest 单平台或双平台热上传与断点续传；严格保留 Udon 代码签名边界（仅读取原包 VRCF 或用户提供的官方签名文件）。": {
+      en: "Supports PC / Quest single or dual-platform upload with checkpoints. Respects Udon Code Signing (only passes VRCF or official signature .txt).",
+      ja: "PC / Quest 単一・両対応のアップロードとレジュームに対応。Udon コード署名境界を厳守します。",
+      ko: "PC / Quest 단일 및 듀얼 업로드와 이어올리기를 지원하며 Udon 코드 서명 경계를 준수합니다."
+    },
+    "PC 世界文件 (.vrcw)": { en: "PC World File (.vrcw)", ja: "PC ワールド (.vrcw)", ko: "PC 월드 파일 (.vrcw)" },
+    "选择 PC .vrcw 文件...": { en: "Select PC .vrcw file...", ja: "PC .vrcw ファイルを選択...", ko: "PC .vrcw 파일 선택..." },
+    "探测信息": { en: "Probe", ja: "情報検出", ko: "정보 확인" },
+    "探测中...": { en: "Probing...", ja: "検出中...", ko: "확인 중..." },
+    "Quest / Android 世界文件 (.vrcw，可选)": { en: "Quest / Android World (.vrcw, optional)", ja: "Quest / Android ワールド (.vrcw、任意)", ko: "Quest / Android 월드 (.vrcw, 선택)" },
+    "可选：选择 Quest .vrcw 文件...": { en: "Optional: Select Quest .vrcw...", ja: "任意：Quest .vrcw を選択...", ko: "선택: Quest .vrcw 선택..." },
+    "世界名称": { en: "World Name", ja: "ワールド名", ko: "월드 이름" },
+    "留空使用文件名或已有世界名称": { en: "Leave blank to use file or existing world name", ja: "空欄時はファイル名または既存名を使用", ko: "비워두면 파일명 또는 기존 월드명 사용" },
+    "目标 World ID (留空则新建世界；填写已有 wrld_UUID 则更新该世界)": {
+      en: "Target World ID (blank = new world; existing wrld_UUID = update)",
+      ja: "対象 World ID (空欄＝新規作成、既存 wrld_UUID＝更新)",
+      ko: "대상 World ID (비워두면 새로 생성, 기존 wrld_UUID 입력 시 업데이트)"
+    },
+    "例如 wrld_xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx（留空新建）": {
+      en: "e.g. wrld_xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx (blank for new)",
+      ja: "例: wrld_xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx（空欄で新規）",
+      ko: "예: wrld_xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx (비워두면 새로 생성)"
+    },
+    "PC 外部 worldSignature (.txt，仅更新已有世界可用)": { en: "PC worldSignature (.txt, updates only)", ja: "PC 外部 worldSignature (.txt、更新時のみ)", ko: "PC 외부 worldSignature (.txt, 업데이트 전용)" },
+    "Quest 外部 worldSignature (.txt，仅更新已有世界可用)": { en: "Quest worldSignature (.txt, updates only)", ja: "Quest 外部 worldSignature (.txt、更新時のみ)", ko: "Quest 외부 worldSignature (.txt, 업데이트 전용)" },
+    "可选：外部官方签名 .txt": { en: "Optional: official signature .txt", ja: "任意：公式署名 .txt", ko: "선택: 공식 서명 .txt" },
+    "选择": { en: "Pick", ja: "選択", ko: "선택" },
+    "世界简介": { en: "World Description", ja: "ワールド説明", ko: "월드 설명" },
+    "世界封面 (留空使用默认封面)": { en: "World Cover (blank = default cover)", ja: "ワールドカバー (空欄＝デフォルト)", ko: "월드 커버 (비워두면 기본 커버)" },
+    "新建世界或未指定已有封面时使用此图，队列卡片同步展示缩略图。": {
+      en: "Used for new worlds or when updating without an existing cover.",
+      ja: "新規ワールドまたは既存カバー未指定時に使用されます。",
+      ko: "새 월드 생성 또는 기존 커버 미지정 시 사용됩니다."
+    },
+    "开始上传世界": { en: "Start World Upload", ja: "ワールドをアップロード", ko: "월드 업로드 시작" },
+    "世界包探测结果": { en: "World Probe Result", ja: "ワールド検出結果", ko: "월드 감지 결과" },
+    "03 文件夹扫描": { en: "03 Folder Scan", ja: "03 フォルダスキャン", ko: "03 폴더 스캔" },
+    "递归扫描目录内的 .vrca / .vrcw，自动配对同目录 PC + Quest 世界包、封面与简介文件。": {
+      en: "Recursively scans .vrca / .vrcw and auto-pairs PC + Quest worlds, covers, and description files.",
+      ja: "フォルダ内の .vrca / .vrcw を再帰スキャンし、PC + Quest ワールド・カバー・説明文を自動ペアリングします。",
+      ko: "폴더 내 .vrca / .vrcw를 재귀 스캔하여 PC + Quest 월드, 커버 및 설명 파일을 자동 매칭합니다."
+    },
+    "选择待扫描目录...": { en: "Select folder to scan...", ja: "スキャンするフォルダを選択...", ko: "스캔할 폴더 선택..." },
+    "选择目录": { en: "Pick Folder", ja: "フォルダ選択", ko: "폴더 선택" },
+    "开始扫描": { en: "Start Scan", ja: "スキャン開始", ko: "스캔 시작" },
+    "尚未扫描。": { en: "Not scanned yet.", ja: "まだスキャンしていません。", ko: "아직 스캔하지 않았습니다." },
+    "未发现 .vrca / .vrcw 文件。": { en: "No .vrca / .vrcw files found.", ja: ".vrca / .vrcw ファイルが見つかりません。", ko: ".vrca / .vrcw 파일을 찾을 수 없습니다." },
+    "载入表单": { en: "Load to Form", ja: "フォームへ読込", ko: "폼에 불러오기" },
+    "04 上传队列 & 断点续传": { en: "04 Upload Queue & Resume", ja: "04 アップロードキュー & レジューム", ko: "04 업로드 대기열 & 이어올리기" },
+    "实时展示三阶段结构化进度与完整日志；中断或失败的世界任务可从断点恢复，跳过已完成的本地重打包或文件上传。": {
+      en: "Live 3-stage progress and full logs. Interrupted or failed jobs can resume from checkpoints, skipping already completed steps.",
+      ja: "3段階の進捗と完全なログをリアルタイム表示。失敗・中断したタスクはチェックポイントから再開できます。",
+      ko: "3단계 실시간 진행률과 전체 로그를 표시합니다. 중단되거나 실패한 작업은 체크포인트에서 이어올릴 수 있습니다."
+    },
+    "任务列表": { en: "Tasks", ja: "タスク一覧", ko: "작업 목록" },
+    "清理已结束": { en: "Clear Finished", ja: "完了済みを消去", ko: "완료 항목 정리" },
+    "刷新状态": { en: "Refresh", ja: "更新", ko: "새로고침" },
+    "当前没有任务。": { en: "No tasks yet.", ja: "タスクはありません。", ko: "현재 작업이 없습니다." },
+    "可恢复断点 (_runtime/checkpoints)": { en: "Resumable Checkpoints (_runtime/checkpoints)", ja: "再開可能なチェックポイント (_runtime/checkpoints)", ko: "복구 가능한 체크포인트 (_runtime/checkpoints)" },
+    "仅显示已失败、已停止或上次意外中断的任务断点；正在运行中的任务不会出现在这里。": {
+      en: "Only failed, stopped, or interrupted jobs appear here. Active running jobs are hidden.",
+      ja: "失敗・停止・中断したタスクのみ表示されます。実行中のタスクはここには表示されません。",
+      ko: "실패, 중지 또는 중단된 작업만 표시됩니다. 실행 중인 작업은 여기에 나타나지 않습니다."
+    },
+    "暂无未完成断点。": { en: "No resumable checkpoints.", ja: "未完了のチェックポイントはありません。", ko: "복구 가능한 체크포인트가 없습니다." },
+    "运行中": { en: "Running", ja: "実行中", ko: "실행 중" },
+    "已完成": { en: "Completed", ja: "完了", ko: "완료됨" },
+    "已停止": { en: "Stopped", ja: "停止済み", ko: "중지됨" },
+    "失败": { en: "Failed", ja: "失敗", ko: "실패" },
+    "停止": { en: "Stop", ja: "停止", ko: "중지" },
+    "查看日志": { en: "View Log", ja: "ログ表示", ko: "로그 보기" },
+    "隐藏日志": { en: "Hide Log", ja: "ログを隠す", ko: "로그 숨기기" },
+    "记事本打开": { en: "Open in Notepad", ja: "メモ帳で開く", ko: "메모장으로 열기" },
+    "复制 ID": { en: "Copy ID", ja: "ID をコピー", ko: "ID 복사" },
+    "断点续传": { en: "Resume", ja: "再開", ko: "이어올리기" },
+    "恢复中...": { en: "Resuming...", ja: "再開中...", ko: "복구 중..." },
+    "删除": { en: "Delete", ja: "削除", ko: "삭제" },
+    "准备中": { en: "Preparing", ja: "準備中", ko: "준비 중" },
+    "核对登录状态": { en: "Checking login", ja: "ログイン確認中", ko: "로그인 확인 중" },
+    "源文件安全预检": { en: "Source preflight", ja: "元ファイル事前チェック", ko: "원본 사전 검사" },
+    "预留 Avatar ID": { en: "Reserving Avatar ID", ja: "Avatar ID 予約中", ko: "Avatar ID 예약 중" },
+    "本地改写 Blueprint/CAB + LZMA 重打包": { en: "Patching Blueprint/CAB + LZMA Repack", ja: "Blueprint/CAB 書換 + LZMA 再パック", ko: "Blueprint/CAB 패치 + LZMA 리팩" },
+    "成品包复检": { en: "Verifying output bundle", ja: "出力パッケージ再検証", ko: "결과 패키지 재검증" },
+    "上传 Avatar Bundle": { en: "Uploading Avatar Bundle", ja: "アバター本体をアップロード中", ko: "아바타 번들 업로드 중" },
+    "上传模型封面": { en: "Uploading Avatar Cover", ja: "カバー画像をアップロード中", ko: "아바타 커버 업로드 중" },
+    "上传世界封面": { en: "Uploading World Cover", ja: "ワールドカバーをアップロード中", ko: "월드 커버 업로드 중" },
+    "提交 Avatar 元数据": { en: "Submitting Avatar Metadata", ja: "メタデータ送信中", ko: "아바타 메타데이터 제출 중" },
+    "等待 VRChat 服务器安全分析": { en: "Waiting for VRChat Security Analysis", ja: "VRChat セキュリティ解析待機中", ko: "VRChat 보안 분석 대기 중" },
+    "上传完成，安全分析通过": { en: "Upload Complete & Verified", ja: "アップロード完了・解析通過", ko: "업로드 완료 및 보안 검증 통과" },
+    "世界上传完成": { en: "World Upload Complete", ja: "ワールドアップロード完了", ko: "월드 업로드 완료" },
+    "上传失败": { en: "Upload Failed", ja: "アップロード失敗", ko: "업로드 실패" },
+    "05 我的模型下载": { en: "05 My Avatars Download", ja: "05 アバターダウンロード", ko: "05 내 아바타 다운로드" },
+    "拉取当前登录账号下已上传的 VRCA 文件列表，点击任意行可预览封面与简介，支持同时导出模型、封面图片与简介文本。": {
+      en: "Fetch uploaded VRCA files on your account. Click any row to preview cover & description, and batch export .vrca + cover + description.",
+      ja: "アカウントにアップロード済みの VRCA 一覧を取得します。行をクリックしてカバーと説明を確認し、一括保存できます。",
+      ko: "계정에 업로드된 VRCA 목록을 불러옵니다. 행을 클릭해 커버와 설명을 미리 보고 .vrca + 커버 + 설명을 일괄 저장할 수 있습니다."
+    },
+    "搜索模型名称 / 简介 / Avatar ID / File ID...": {
+      en: "Search name / description / Avatar ID / File ID...",
+      ja: "名前 / 説明 / Avatar ID / File ID で検索...",
+      ko: "이름 / 설명 / Avatar ID / File ID 검색..."
+    },
+    "拉取模型列表": { en: "Fetch Avatars", ja: "一覧を取得", ko: "목록 불러오기" },
+    "加载中...": { en: "Loading...", ja: "読込中...", ko: "불러오는 중..." },
+    "全选": { en: "Select All", ja: "全選択", ko: "전체 선택" },
+    "下载所选模型": { en: "Download Selected", ja: "選択を保存", ko: "선택 항목 다운로드" },
+    "同时下载封面图片 (cover.png/jpg)": { en: "Also save cover image (cover.png/jpg)", ja: "カバー画像も保存 (cover.png/jpg)", ko: "커버 이미지 함께 저장 (cover.png/jpg)" },
+    "同时保存模型简介 (简介.txt，非空时写入)": { en: "Also save description (简介.txt if non-empty)", ja: "説明文も保存 (空でない場合のみ)", ko: "설명 함께 저장 (비어있지 않을 때)" },
+    "请点击“拉取模型列表”。": { en: "Click \"Fetch Avatars\" to load your list.", ja: "「一覧を取得」をクリックしてください。", ko: "\"목록 불러오기\"를 클릭하세요." },
+    "封面加载中...": { en: "Loading cover...", ja: "カバー読込中...", ko: "커버 로딩 중..." },
+    "未选择模型": { en: "No Avatar Selected", ja: "アバター未選択", ko: "선택된 아바타 없음" },
+    "点击左侧列表中的模型查看封面与简介。": { en: "Click a row on the left to preview cover & description.", ja: "左の一覧をクリックするとカバーと説明を表示します。", ko: "왼쪽 목록을 클릭하면 커버와 설명을 미리 볼 수 있습니다." },
+    "复制 Avatar ID": { en: "Copy Avatar ID", ja: "Avatar ID をコピー", ko: "Avatar ID 복사" },
+    "暂无简介": { en: "No description", ja: "説明なし", ko: "설명 없음" },
+    "(该模型未填写简介)": { en: "(No description)", ja: "(説明文はありません)", ko: "(설명이 없습니다)" },
+    "模型名称 / ID / 简介": { en: "Avatar / ID / Description", ja: "アバター / ID / 説明", ko: "아바타 / ID / 설명" },
+    "大小": { en: "Size", ja: "サイズ", ko: "크기" },
+    "状态": { en: "Status", ja: "状態", ko: "상태" },
+    "更新时间": { en: "Updated", ja: "更新日時", ko: "업데이트" },
+    "没有匹配的模型文件。": { en: "No matching avatar files.", ja: "一致するアバターがありません。", ko: "일치하는 아바타가 없습니다." },
+    "每次成功上传都会生成结构化 JSON 回执（含源文件与成品包 SHA-256、UnityFS 差异摘要、分层服务端状态）。": {
+      en: "Every successful upload writes a structured JSON receipt with source/output SHA-256, UnityFS diff summary, and server status.",
+      ja: "アップロード成功ごとに SHA-256・UnityFS 差分・サーバー解析結果を含む JSON レシートを保存します。",
+      ko: "업로드가 완료될 때마다 원본/결과 SHA-256, UnityFS 변경 요약 및 서버 상태를 JSON 영수증으로 저장합니다."
+    },
+    "按名称、avtr_/wrld_ ID 或平台搜索...": { en: "Search by name, avtr_/wrld_ ID, or platform...", ja: "名前・avtr_/wrld_ ID・プラットフォームで検索...", ko: "이름, avtr_/wrld_ ID 또는 플랫폼 검색..." },
+    "刷新回执": { en: "Refresh Receipts", ja: "履歴を更新", ko: "영수증 새로고침" },
+    "暂无上传回执。": { en: "No upload receipts yet.", ja: "アップロード履歴はありません。", ko: "업로드 영수증이 없습니다." },
+    "暂无上传回执记录。": { en: "No upload receipts yet.", ja: "アップロード履歴はありません。", ko: "업로드 영수증이 없습니다." },
+    "资源 ID": { en: "Resource ID", ja: "リソース ID", ko: "리소스 ID" },
+    "文件处理状态": { en: "File Processing", ja: "ファイル処理状態", ko: "파일 처리 상태" },
+    "安全分析状态": { en: "Security Analysis", ja: "セキュリティ解析", ko: "보안 분석 상태" },
+    "源文件 SHA-256": { en: "Source SHA-256", ja: "元ファイル SHA-256", ko: "원본 SHA-256" },
+    "成品包 SHA-256": { en: "Output SHA-256", ja: "出力パッケージ SHA-256", ko: "출력 SHA-256" },
+    "UnityFS 差异摘要": { en: "UnityFS Diff", ja: "UnityFS 差分", ko: "UnityFS 변경 요약" }
+  };
+
+  const I18N_PREFIXES = [
+    ["本地处理:", { en: "Local:", ja: "ローカル:", ko: "로컬 처리:" }],
+    ["文件上传:", { en: "Upload:", ja: "アップロード:", ko: "업로드:" }],
+    ["服务端校验:", { en: "Security:", ja: "サーバー検証:", ko: "보안 검증:" }],
+    ["总进度:", { en: "Total:", ja: "合計:", ko: "전체:" }],
+    ["任务编号:", { en: "Job:", ja: "タスク:", ko: "작업 번호:" }],
+    ["模型 · ", { en: "Avatar · ", ja: "アバター · ", ko: "아바타 · " }],
+    ["世界 · ", { en: "World · ", ja: "ワールド · ", ko: "월드 · " }],
+    ["开始:", { en: "Start:", ja: "開始:", ko: "시작:" }],
+    ["结束:", { en: "End:", ja: "終了:", ko: "종료:" }],
+    ["资源 ID:", { en: "ID:", ja: "ID:", ko: "리소스 ID:" }],
+    ["扫描结果 (", { en: "Scan Results (", ja: "スキャン結果 (", ko: "스캔 결과 (" }],
+    ["目标 ID:", { en: "Target ID:", ja: "対象 ID:", ko: "대상 ID:" }],
+    ["源文件:", { en: "Source:", ja: "元ファイル:", ko: "원본:" }],
+    ["封面:", { en: "Cover:", ja: "カバー:", ko: "커버:" }],
+    ["上传世界 Bundle", { en: "Uploading World Bundle", ja: "ワールド本体をアップロード中", ko: "월드 번들 업로드 중" }],
+    ["本地改写世界包", { en: "Patching World Bundle", ja: "ワールドをローカル書換中", ko: "월드 번들 패치 중" }]
+  ];
+
+  function detectLang() {
+    try {
+      const saved = localStorage.getItem("mc_lang");
+      if (saved && ["zh", "en", "ja", "ko"].includes(saved)) return saved;
+    } catch (e) {}
+    const nav = (navigator.language || "en").toLowerCase();
+    if (nav.startsWith("zh")) return "zh";
+    if (nav.startsWith("ja")) return "ja";
+    if (nav.startsWith("ko")) return "ko";
+    return "en";
+  }
+
+  let currentLang = detectLang();
+  let translatingDom = false;
+
+  function translateText(raw) {
+    if (!raw || currentLang === "zh") return raw;
+    const trimmed = raw.trim();
+    if (!trimmed) return raw;
+    const exact = I18N_DICT[trimmed];
+    if (exact && exact[currentLang]) {
+      return raw.replace(trimmed, exact[currentLang]);
+    }
+    let out = raw;
+    let changed = false;
+    for (const [prefix, map] of I18N_PREFIXES) {
+      if (out.includes(prefix) && map[currentLang]) {
+        out = out.split(prefix).join(map[currentLang]);
+        changed = true;
+      }
+    }
+    return changed ? out : raw;
+  }
+
+  function applyDomI18n(root) {
+    if (!root) return;
+    translatingDom = true;
+    try {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+      let node;
+      while ((node = walker.nextNode())) {
+        const parent = node.parentElement;
+        if (!parent) continue;
+        const tag = parent.tagName;
+        if (tag === "SCRIPT" || tag === "STYLE" || tag === "CODE") continue;
+        if (parent.closest && (parent.closest("#langBar") || parent.closest(".log-box"))) continue;
+        if (node._zhText === undefined) {
+          node._zhText = node.nodeValue;
+        }
+        const nextVal = currentLang === "zh" ? node._zhText : translateText(node._zhText);
+        if (node.nodeValue !== nextVal) node.nodeValue = nextVal;
+      }
+      const inputs = root.querySelectorAll ? root.querySelectorAll("input[placeholder], textarea[placeholder]") : [];
+      inputs.forEach(el => {
+        if (el._zhPh === undefined) el._zhPh = el.getAttribute("placeholder") || "";
+        const nextPh = currentLang === "zh" ? el._zhPh : translateText(el._zhPh);
+        if (el.getAttribute("placeholder") !== nextPh) el.setAttribute("placeholder", nextPh);
+      });
+    } finally {
+      translatingDom = false;
+    }
+  }
+
+  function setLanguage(lang) {
+    if (!["zh", "en", "ja", "ko"].includes(lang)) return;
+    currentLang = lang;
+    try { localStorage.setItem("mc_lang", lang); } catch (e) {}
+    document.querySelectorAll("#langBar .lang-btn").forEach(b => {
+      b.classList.toggle("active", b.dataset.lang === lang);
+    });
+    document.documentElement.lang = lang === "zh" ? "zh-CN" : lang;
+    applyDomI18n(document.body);
+  }
+
+  document.querySelectorAll("#langBar .lang-btn").forEach(btn => {
+    btn.addEventListener("click", () => setLanguage(btn.dataset.lang));
+  });
+
+  let i18nScheduled = false;
+  const i18nObserver = new MutationObserver(() => {
+    if (translatingDom || currentLang === "zh" || i18nScheduled) return;
+    i18nScheduled = true;
+    Promise.resolve().then(() => {
+      i18nScheduled = false;
+      if (!translatingDom && currentLang !== "zh") {
+        // Refresh cached _zhText for newly inserted nodes, then translate
+        applyDomI18n(document.body);
+      }
+    });
+  });
+  i18nObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
+
   initAuth();
   refreshQueue();
   refreshFormCover("avCover", "avCoverImg", "avCoverCap");
@@ -1276,6 +1599,7 @@ button.danger:hover:not(:disabled) { background: rgba(255,92,108,.3); color: #ff
     const img = document.getElementById("dlPrevImg");
     if (img && !img.src && r && r.data_url) img.src = r.data_url;
   }).catch(() => {});
+  setLanguage(currentLang);
 })();
 </script>
 </body>
