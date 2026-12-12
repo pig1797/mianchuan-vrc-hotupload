@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/pig1797/mianchuan-vrc-hotupload/releases/latest/download/MianchuanUploader.exe"><img src="assets/badges/download-exe.svg" alt="Download .EXE" height="48" /></a>
+  <a href="https://github.com/pig1797/mianchuan-vrc-hotupload/releases/latest/download/MianchuanUploader.exe"><img src="assets/badges/download-exe-zh.svg" alt="Download .EXE" height="48" /></a>
 </p>
 
 > [!TIP]
