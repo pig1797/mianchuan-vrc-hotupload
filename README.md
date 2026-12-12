@@ -10,8 +10,11 @@
 </p>
 
 > [!TIP]
-> **不会用 GitHub？** 直接点上方蓝色渐变按钮下载 .exe 双击即用（**不要点**右上角绿色 Code → Download ZIP 下载源码）· [查看中文说明](README.zh-CN.md)  
-> Click the button above to download the .exe directly (do **not** click green Code → Download ZIP). · [日本語](README.ja.md) · [한국어](README.ko.md)
+> **中文：** 直接点上方蓝色按钮下载 `.exe` 双击即用（**不要点**右上角绿色 `Code → Download ZIP` 下载源码）· [中文说明](README.zh-CN.md)  
+> **EN:** Click the blue button above to download `.exe` directly (do **not** click green `Code → Download ZIP`).  
+> **日本語：** 上の青いボタンから `.exe` を直接ダウンロードしてください（右上の `Code → Download ZIP` ではありません）· [日本語](README.ja.md)  
+> **한국어：** 위 파란색 버튼을 눌러 `.exe` 를 바로 다운로드하세요 (`Code → Download ZIP` 아님) · [한국어](README.ko.md)
+
 # Mianchuan VRC Hot Uploader (v2.0 · Pure Rust Single-File Edition)
 
 **Author:** Mianchuan (眠川)  
