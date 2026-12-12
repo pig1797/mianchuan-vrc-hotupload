@@ -1,0 +1,1284 @@
+pub const INDEX_HTML: &str = r##"<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>眠川 VRC 热上传 v2.0</title>
+<style>
+:root {
+  --bg: #0f1218;
+  --panel: #161b24;
+  --panel-2: #1d2431;
+  --border: #2a3345;
+  --text: #e6edf7;
+  --muted: #8b98b1;
+  --accent: #4c8dff;
+  --accent-hover: #3a7af0;
+  --ok: #2ecc71;
+  --warn: #f1c40f;
+  --err: #ff5c6c;
+  --radius: 10px;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; height: 100%;
+  background: var(--bg); color: var(--text);
+  font-family: "Segoe UI", "Microsoft YaHei UI", sans-serif;
+  font-size: 13px; overflow: hidden;
+}
+.app { display: flex; height: 100vh; width: 100vw; }
+.sidebar {
+  width: 248px; min-width: 248px; background: var(--panel);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column; padding: 14px 12px; gap: 10px;
+}
+.brand { padding: 6px 8px 10px; border-bottom: 1px solid var(--border); }
+.brand h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: .3px; }
+.brand .sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
+.nav { display: flex; flex-direction: column; gap: 4px; flex: 1; overflow-y: auto; }
+.nav-btn {
+  display: flex; align-items: center; justify-content: space-between;
+  background: transparent; color: var(--text); border: 1px solid transparent;
+  border-radius: 8px; padding: 9px 10px; cursor: pointer; text-align: left;
+  font-size: 13px; transition: .15s;
+}
+.nav-btn:hover { background: var(--panel-2); }
+.nav-btn.active { background: rgba(76,141,255,.16); border-color: rgba(76,141,255,.45); color: #fff; font-weight: 600; }
+.badge {
+  background: var(--accent); color: #fff; font-size: 11px;
+  border-radius: 999px; padding: 1px 7px; min-width: 20px; text-align: center;
+}
+.badge.hidden { display: none; }
+.account-card {
+  background: var(--panel-2); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 10px;
+}
+.account-title { font-size: 11px; color: var(--muted); margin-bottom: 6px; display: flex; justify-content: space-between; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; background: var(--muted); }
+.dot.on { background: var(--ok); }
+.shortcuts { display: flex; gap: 6px; }
+.shortcuts button { flex: 1; font-size: 11px; padding: 6px; }
+
+.main { flex: 1; overflow-y: auto; padding: 20px 24px; }
+.page { display: none; max-width: 1020px; margin: 0 auto; }
+.page.active { display: block; }
+h2 { margin: 0 0 6px; font-size: 18px; }
+.desc { color: var(--muted); margin: 0 0 16px; font-size: 12px; }
+.card {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 16px; margin-bottom: 14px;
+}
+.card h3 { margin: 0 0 12px; font-size: 14px; font-weight: 600; }
+.field { margin-bottom: 12px; }
+.field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+.row { display: flex; gap: 8px; align-items: center; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+input[type=text], input[type=password], textarea, select {
+  width: 100%; background: var(--bg); color: var(--text);
+  border: 1px solid var(--border); border-radius: 7px;
+  padding: 8px 10px; font-size: 13px; font-family: inherit;
+}
+input:focus, textarea:focus, select:focus { outline: none; border-color: var(--accent); }
+input:disabled { opacity: 0.45; cursor: not-allowed; }
+textarea { resize: vertical; min-height: 64px; }
+button {
+  background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+  border-radius: 7px; padding: 7px 12px; cursor: pointer; font-size: 12.5px;
+  white-space: nowrap; transition: .15s;
+}
+button:hover:not(:disabled) { border-color: var(--accent); color: #fff; }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+button.primary:hover:not(:disabled) { background: var(--accent-hover); }
+button.danger { background: rgba(255,92,108,.15); border-color: rgba(255,92,108,.5); color: #ff8a96; }
+button.danger:hover:not(:disabled) { background: rgba(255,92,108,.3); color: #fff; }
+
+.pill {
+  display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px;
+  background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
+}
+.pill.ok { color: var(--ok); border-color: rgba(46,204,113,.4); background: rgba(46,204,113,.1); }
+.pill.warn { color: var(--warn); border-color: rgba(241,196,15,.4); background: rgba(241,196,15,.1); }
+.pill.err { color: var(--err); border-color: rgba(255,92,108,.4); background: rgba(255,92,108,.1); }
+.pill.run { color: var(--accent); border-color: rgba(76,141,255,.4); background: rgba(76,141,255,.12); }
+.pill.kind-avatar { color: #c4b5fd; border-color: rgba(139,92,246,.55); background: rgba(139,92,246,.18); font-weight: 600; }
+.pill.kind-world { color: #fcd34d; border-color: rgba(245,158,11,.55); background: rgba(245,158,11,.18); font-weight: 600; }
+
+.progress-wrap { margin-top: 8px; }
+.progress-track { height: 7px; background: var(--bg); border-radius: 99px; overflow: hidden; border: 1px solid var(--border); }
+.progress-bar { height: 100%; background: var(--accent); transition: width .12s linear; }
+.progress-bar.ok { background: var(--ok); }
+.progress-bar.err { background: var(--err); }
+.stage-bars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; font-size: 11px; color: var(--muted); }
+.job-meta { font-size: 11px; color: var(--muted); margin-top: 4px; display: flex; gap: 12px; flex-wrap: wrap; }
+.log-box {
+  background: #090b10; border: 1px solid var(--border); border-radius: 7px;
+  padding: 10px; font-family: Consolas, monospace; font-size: 11.5px;
+  max-height: 220px; overflow-y: auto; white-space: pre-wrap; word-break: break-all;
+  margin-top: 10px; color: #c7d2e4;
+}
+.list-item {
+  background: var(--panel-2); border: 1px solid var(--border);
+  border-radius: 8px; padding: 12px; margin-bottom: 10px;
+}
+.list-item.kind-avatar { border-left: 4px solid #8b5cf6; }
+.list-item.kind-world { border-left: 4px solid #f59e0b; }
+.job-layout { display: flex; gap: 12px; align-items: flex-start; }
+.job-thumb {
+  width: 84px; height: 63px; border-radius: 6px; object-fit: cover; flex-shrink: 0;
+  background: #090b10; border: 1px solid var(--border);
+}
+.job-body { flex: 1; min-width: 0; }
+.cover-editor { display: flex; gap: 14px; align-items: flex-start; }
+.cover-box {
+  width: 160px; flex-shrink: 0; background: #090b10; border: 1px solid var(--border);
+  border-radius: 8px; overflow: hidden; text-align: center;
+}
+.cover-box img { display: block; width: 160px; height: 120px; object-fit: cover; background: #090b10; }
+.cover-cap { font-size: 11px; color: var(--muted); padding: 4px 6px; border-top: 1px solid var(--border); }
+.dl-split { display: grid; grid-template-columns: minmax(0, 1fr) 288px; gap: 14px; align-items: start; }
+.dl-split > * { min-width: 0; }
+.dl-preview-card {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 14px; position: sticky; top: 0;
+}
+.dl-preview-wrap {
+  position: relative; width: 100%; aspect-ratio: 4 / 3; border-radius: 7px;
+  overflow: hidden; background: #090b10; border: 1px solid var(--border);
+}
+.dl-preview-img {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+}
+.dl-preview-loading {
+  position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+  background: rgba(9,11,16,.78); color: var(--muted); font-size: 12px;
+}
+.dl-preview-loading.show { display: flex; }
+.dl-desc-box {
+  margin-top: 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 7px;
+  padding: 8px 10px; font-size: 12px; color: #c7d2e4; white-space: pre-wrap;
+  word-break: break-word; max-height: 160px; overflow-y: auto; line-height: 1.45;
+}
+.table tbody tr { cursor: pointer; }
+.table tbody tr:hover { background: rgba(76,141,255,.07); }
+.table tbody tr.sel { background: rgba(76,141,255,.16); }
+.dl-row-thumb {
+  width: 48px; height: 36px; border-radius: 5px; object-fit: cover; display: block;
+  background: #090b10; border: 1px solid var(--border); flex-shrink: 0;
+}
+.dl-name-cell { display: flex; gap: 9px; align-items: center; }
+.chk-label { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); cursor: pointer; user-select: none; }
+.kv { display: grid; grid-template-columns: 140px 1fr; gap: 4px 10px; font-size: 12px; margin-top: 8px; }
+.kv .k { color: var(--muted); }
+.kv .v { word-break: break-all; font-family: Consolas, monospace; font-size: 11.5px; }
+.toast {
+  position: fixed; right: 20px; bottom: 20px; background: var(--panel-2);
+  border: 1px solid var(--accent); color: #fff; padding: 10px 14px;
+  border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.45);
+  max-width: 420px; z-index: 999; display: none;
+}
+.toast.show { display: block; }
+.toast.err { border-color: var(--err); }
+.table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.table th, .table td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); }
+.table th { color: var(--muted); font-weight: 600; }
+.muted { color: var(--muted); font-size: 12px; }
+.small-note { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <h1>眠川 VRC 热上传</h1>
+      <div class="sub">v2.0 · Pure Rust 单文件架构</div>
+    </div>
+    <nav class="nav">
+      <button class="nav-btn active" data-page="avatar"><span>01 模型上传</span></button>
+      <button class="nav-btn" data-page="world"><span>02 世界上传</span></button>
+      <button class="nav-btn" data-page="scan"><span>03 文件夹扫描</span></button>
+      <button class="nav-btn" data-page="queue"><span>04 队列 &amp; 断点续传</span><span id="queueBadge" class="badge hidden">0</span></button>
+      <button class="nav-btn" data-page="download"><span>05 模型下载</span></button>
+      <button class="nav-btn" data-page="receipts"><span>06 上传回执与历史</span></button>
+    </nav>
+    <div class="account-card" id="accountBox">
+      <div class="account-title">
+        <span><span class="dot" id="authDot"></span><span id="authStatus">未登录</span></span>
+      </div>
+      <div id="loginForm">
+        <div class="field"><input id="loginUser" type="text" placeholder="VRChat 用户名 / 邮箱" /></div>
+        <div class="field"><input id="loginPass" type="password" placeholder="密码" /></div>
+        <button class="primary" style="width:100%" id="btnLogin">登录 VRChat</button>
+      </div>
+      <div id="twoFaForm" style="display:none">
+        <div class="small-note" id="twoFaHint" style="margin-bottom:6px">请输入 2FA 验证码</div>
+        <div class="field"><input id="twoFaCode" type="text" placeholder="6位验证码" /></div>
+        <div class="row">
+          <button class="primary" style="flex:1" id="btnVerify2fa">验证</button>
+          <button id="btnCancel2fa">返回</button>
+        </div>
+      </div>
+      <div id="loggedInBox" style="display:none">
+        <div id="authUserDisplay" style="font-weight:600;margin-bottom:3px;word-break:break-all"></div>
+        <div id="authUserId" class="muted" style="font-family:Consolas,monospace;font-size:11px;margin-bottom:8px"></div>
+        <div class="row">
+          <button style="flex:1" id="btnWhoAmI">校验会话</button>
+          <button class="danger" id="btnLogout">退出</button>
+        </div>
+      </div>
+    </div>
+    <div class="shortcuts">
+      <button id="btnOpenLogs">日志目录</button>
+      <button id="btnOpenReceipts">回执目录</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <!-- 01 AVATAR -->
+    <section class="page active" id="page-avatar">
+      <h2>01 模型上传 (.vrca)</h2>
+      <p class="desc">原始文件全程只读；锁定单流原生 LZMA (dict=2MiB) 重打包，改写后自动复检并执行服务器安全分析与失败回滚。</p>
+      <div class="card">
+        <div class="field">
+          <label>VRCA 文件路径 *</label>
+          <div class="row">
+            <input id="avPath" type="text" placeholder="选择 .vrca 文件..." />
+            <button id="btnPickAv">浏览</button>
+            <button id="btnPreflightAv">快速预检</button>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>模型名称</label>
+            <input id="avName" type="text" placeholder="留空默认使用文件名" />
+          </div>
+          <div class="field">
+            <label>可见范围</label>
+            <select id="avRelease">
+              <option value="private">Private (仅自己可见)</option>
+              <option value="public">Public (公开)</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>模型简介</label>
+          <textarea id="avDesc" placeholder="可选"></textarea>
+        </div>
+        <div class="field">
+          <label>封面图片 (PNG/JPG/WebP，<= 3 MiB；留空自动使用内置默认封面)</label>
+          <div class="cover-editor">
+            <div class="cover-box">
+              <img id="avCoverImg" alt="模型封面预览" />
+              <div class="cover-cap" id="avCoverCap">内置默认封面</div>
+            </div>
+            <div style="flex:1;min-width:0">
+              <div class="row">
+                <input id="avCover" type="text" placeholder="留空使用默认封面" />
+                <button id="btnPickAvCover">选择封面</button>
+                <button id="btnClearAvCover">清空</button>
+              </div>
+              <div class="small-note" style="margin-top:8px">上传时将直接显示此封面，队列卡片也会同步展示缩略图。</div>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <button class="primary" id="btnStartAvatar">开始上传模型</button>
+        </div>
+      </div>
+      <div class="card" id="avPreflightCard" style="display:none">
+        <h3>预检报告</h3>
+        <div id="avPreflightBody"></div>
+      </div>
+    </section>
+
+    <!-- 02 WORLD -->
+    <section class="page" id="page-world">
+      <h2>02 世界上传 (.vrcw)</h2>
+      <p class="desc">支持 PC / Quest 单平台或双平台热上传与断点续传；严格保留 Udon 代码签名边界（仅读取原包 VRCF 或用户提供的官方签名文件）。</p>
+      <div class="card">
+        <div class="field">
+          <label>PC 世界文件 (.vrcw)</label>
+          <div class="row">
+            <input id="wPcPath" type="text" placeholder="选择 PC .vrcw 文件..." />
+            <button id="btnPickWPc">浏览</button>
+            <button id="btnProbeWPc">探测信息</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Quest / Android 世界文件 (.vrcw，可选)</label>
+          <div class="row">
+            <input id="wQuestPath" type="text" placeholder="可选：选择 Quest .vrcw 文件..." />
+            <button id="btnPickWQuest">浏览</button>
+            <button id="btnClearWQuest">清空</button>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>世界名称</label>
+            <input id="wName" type="text" placeholder="留空使用文件名或已有世界名称" />
+          </div>
+          <div class="field">
+            <label>可见范围</label>
+            <select id="wRelease">
+              <option value="private">Private (私有)</option>
+              <option value="public">Public (公开)</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>目标 World ID (留空则新建世界；填写已有 wrld_UUID 则更新该世界)</label>
+          <input id="wWorldId" type="text" placeholder="例如 wrld_xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx（留空新建）" />
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>PC 外部 worldSignature (.txt，仅更新已有世界可用)</label>
+            <div class="row">
+              <input id="wPcSig" type="text" placeholder="可选：外部官方签名 .txt" disabled />
+              <button id="btnPickWPcSig" disabled>选择</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>Quest 外部 worldSignature (.txt，仅更新已有世界可用)</label>
+            <div class="row">
+              <input id="wQuestSig" type="text" placeholder="可选：外部官方签名 .txt" disabled />
+              <button id="btnPickWQuestSig" disabled>选择</button>
+            </div>
+          </div>
+        </div>
+        <div class="field">
+          <label>世界简介</label>
+          <textarea id="wDesc" placeholder="可选"></textarea>
+        </div>
+        <div class="field">
+          <label>世界封面 (留空使用默认封面)</label>
+          <div class="cover-editor">
+            <div class="cover-box">
+              <img id="wCoverImg" alt="世界封面预览" />
+              <div class="cover-cap" id="wCoverCap">内置默认封面</div>
+            </div>
+            <div style="flex:1;min-width:0">
+              <div class="row">
+                <input id="wCover" type="text" placeholder="留空使用默认封面" />
+                <button id="btnPickWCover">选择封面</button>
+                <button id="btnClearWCover">清空</button>
+              </div>
+              <div class="small-note" style="margin-top:8px">新建世界或未指定已有封面时使用此图，队列卡片同步展示缩略图。</div>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <button class="primary" id="btnStartWorld">开始上传世界</button>
+        </div>
+      </div>
+      <div class="card" id="wProbeCard" style="display:none">
+        <h3>世界包探测结果</h3>
+        <div id="wProbeBody"></div>
+      </div>
+    </section>
+
+    <!-- 03 SCAN -->
+    <section class="page" id="page-scan">
+      <h2>03 文件夹扫描</h2>
+      <p class="desc">递归扫描目录内的 .vrca / .vrcw，自动配对同目录 PC + Quest 世界包、封面与简介文件。</p>
+      <div class="card">
+        <div class="row">
+          <input id="scanDir" type="text" placeholder="选择待扫描目录..." />
+          <button id="btnPickScanDir">选择目录</button>
+          <button class="primary" id="btnRunScan">开始扫描</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>扫描结果 (<span id="scanCount">0</span>)</h3>
+        <div id="scanList" class="muted">尚未扫描。</div>
+      </div>
+    </section>
+
+    <!-- 04 QUEUE & RESUME -->
+    <section class="page" id="page-queue">
+      <h2>04 上传队列 &amp; 断点续传</h2>
+      <p class="desc">实时展示三阶段结构化进度与完整日志；中断或失败的世界任务可从断点恢复，跳过已完成的本地重打包或文件上传。</p>
+      <div class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:10px">
+          <h3 style="margin:0">任务列表</h3>
+          <div class="row">
+            <button id="btnClearFinished">清理已结束</button>
+            <button id="btnRefreshQueue">刷新状态</button>
+          </div>
+        </div>
+        <div id="jobsList" class="muted">当前没有任务。</div>
+      </div>
+      <div class="card">
+        <h3 style="margin-bottom:4px">可恢复断点 (_runtime/checkpoints)</h3>
+        <div class="small-note" style="margin-bottom:10px">仅显示已失败、已停止或上次意外中断的任务断点；正在运行中的任务不会出现在这里。</div>
+        <div id="checkpointsList" class="muted">暂无未完成断点。</div>
+      </div>
+    </section>
+
+    <!-- 05 DOWNLOAD -->
+    <section class="page" id="page-download">
+      <h2>05 我的模型下载</h2>
+      <p class="desc">拉取当前登录账号下已上传的 VRCA 文件列表，点击任意行可预览封面与简介，支持同时导出模型、封面图片与简介文本。</p>
+      <div class="card">
+        <div class="row">
+          <input id="dlSearch" type="text" placeholder="搜索模型名称 / 简介 / Avatar ID / File ID..." />
+          <button class="primary" id="btnLoadVrcaList">拉取模型列表</button>
+          <button id="btnDlSelectAll">全选</button>
+          <button id="btnDownloadSelected">下载所选模型</button>
+        </div>
+        <div class="row" style="margin-top:10px;gap:16px;flex-wrap:wrap">
+          <label class="chk-label"><input type="checkbox" id="dlWithCover" checked /> 同时下载封面图片 (cover.png/jpg)</label>
+          <label class="chk-label"><input type="checkbox" id="dlWithDesc" checked /> 同时保存模型简介 (简介.txt，非空时写入)</label>
+        </div>
+        <div id="dlProgressNote" class="small-note" style="margin-top:8px"></div>
+      </div>
+      <div class="dl-split">
+        <div class="card" style="margin-bottom:0;overflow-x:auto">
+          <div id="dlList" class="muted">请点击“拉取模型列表”。</div>
+        </div>
+        <div class="dl-preview-card" id="dlPreviewCard">
+          <div class="dl-preview-wrap">
+            <img id="dlPrevImg" class="dl-preview-img" alt="模型封面预览" />
+            <div id="dlPrevLoading" class="dl-preview-loading">封面加载中...</div>
+          </div>
+          <div id="dlPrevName" style="font-weight:600;margin-top:10px;font-size:14px">未选择模型</div>
+          <div id="dlPrevMeta" class="small-note">点击左侧列表中的模型查看封面与简介。</div>
+          <div id="dlPrevActions" class="row" style="margin-top:8px;display:none">
+            <button id="btnCopyDlAvatarId" style="flex:1">复制 Avatar ID</button>
+          </div>
+          <div style="font-size:11.5px;color:var(--muted);margin-top:10px">模型简介</div>
+          <div id="dlPrevDesc" class="dl-desc-box">暂无简介</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 06 RECEIPTS -->
+    <section class="page" id="page-receipts">
+      <h2>06 上传回执与历史</h2>
+      <p class="desc">每次成功上传都会生成结构化 JSON 回执（含源文件与成品包 SHA-256、UnityFS 差异摘要、分层服务端状态）。</p>
+      <div class="card">
+        <div class="row">
+          <input id="rcptSearch" type="text" placeholder="按名称、avtr_/wrld_ ID 或平台搜索..." />
+          <button class="primary" id="btnLoadReceipts">刷新回执</button>
+        </div>
+      </div>
+      <div id="receiptsList" class="muted">暂无上传回执。</div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function() {
+  let reqSeq = 1;
+  const pending = new Map();
+  const state = {
+    jobs: [],
+    jobLogs: {},
+    expandedLogs: {},
+    checkpoints: [],
+    vrcaFiles: [],
+    scanEntries: [],
+    receipts: [],
+    localImgCache: {},
+    remoteImgCache: {},
+    selectedDlId: "",
+    pending2faUser: "",
+    pending2faType: "totp"
+  };
+
+  async function loadLocalCoverData(path) {
+    const key = (path || "").trim();
+    if (state.localImgCache[key]) return state.localImgCache[key];
+    const r = await ipcCall("preview_local_image", { path: key });
+    state.localImgCache[key] = r;
+    return r;
+  }
+
+  async function refreshFormCover(inputId, imgId, capId) {
+    const path = document.getElementById(inputId).value.trim();
+    const img = document.getElementById(imgId);
+    const cap = document.getElementById(capId);
+    try {
+      const r = await loadLocalCoverData(path);
+      if (img && r && r.data_url) img.src = r.data_url;
+      if (cap) cap.textContent = r.is_default ? "内置默认封面" : (path.split(/[\\/]/).pop() || "已选封面");
+    } catch (e) {
+      if (cap) cap.textContent = "预览失败";
+    }
+  }
+
+  function ipcCall(cmd, payload) {
+    return new Promise((resolve, reject) => {
+      const id = reqSeq++;
+      pending.set(id, { resolve, reject });
+      window.ipc.postMessage(JSON.stringify({ id, cmd, payload: payload || {} }));
+    });
+  }
+
+  window.__onIpcResponse = function(id, ok, data) {
+    const entry = pending.get(id);
+    if (!entry) return;
+    pending.delete(id);
+    if (ok) entry.resolve(data);
+    else entry.reject(new Error(typeof data === "string" ? data : JSON.stringify(data)));
+  };
+
+  window.__onIpcEvent = function(event, payload) {
+    if (event === "job_update") {
+      const prev = state.jobs.find(j => j.job_id === payload.job_id);
+      const structureChanged = !prev || prev.state !== payload.state || (!!prev.resource_id !== !!payload.resource_id) || (!!prev.error !== !!payload.error);
+      upsertJob(payload);
+      if (structureChanged || !updateJobCardInPlace(payload)) {
+        renderJobs();
+      }
+      updateQueueBadge();
+    } else if (event === "job_log") {
+      const id = payload.job_id;
+      if (!state.jobLogs[id]) state.jobLogs[id] = [];
+      state.jobLogs[id].push(payload.line);
+      if (state.jobLogs[id].length > 1200) state.jobLogs[id].shift();
+      const box = document.getElementById("logbox-" + id);
+      if (box) {
+        box.textContent = state.jobLogs[id].join("\n");
+        box.scrollTop = box.scrollHeight;
+      }
+    } else if (event === "checkpoints_changed") {
+      loadCheckpoints();
+    } else if (event === "receipt_added") {
+      loadReceipts();
+      loadCheckpoints();
+    } else if (event === "download_progress") {
+      const el = document.getElementById("dlProgressNote");
+      if (el) el.textContent = payload.message || "";
+    } else if (event === "remote_image_ready") {
+      if (payload && payload.id && payload.data_url) {
+        state.remoteImgCache[payload.id] = payload.data_url;
+        if (payload.url) state.remoteImgCache[payload.url] = payload.data_url;
+        const rowImg = document.getElementById("dl-thumb-" + payload.id);
+        if (rowImg) rowImg.src = payload.data_url;
+        if (state.selectedDlId === payload.id) {
+          const prevImg = document.getElementById("dlPrevImg");
+          const loading = document.getElementById("dlPrevLoading");
+          if (prevImg) prevImg.src = payload.data_url;
+          if (loading) loading.classList.remove("show");
+        }
+      }
+    }
+  };
+
+  function toast(msg, isErr) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.className = "toast show" + (isErr ? " err" : "");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => { el.className = "toast"; }, 4200);
+  }
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function fmtBytes(n) {
+    if (!n || n < 0) return "-";
+    if (n < 1024) return n + " B";
+    if (n < 1048576) return (n / 1024).toFixed(1) + " KiB";
+    if (n < 1073741824) return (n / 1048576).toFixed(2) + " MiB";
+    return (n / 1073741824).toFixed(2) + " GiB";
+  }
+
+  // Navigation
+  function switchPage(page) {
+    document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.page === page));
+    document.querySelectorAll(".page").forEach(p => p.classList.toggle("active", p.id === "page-" + page));
+    if (page === "queue") { refreshQueue(); }
+    if (page === "receipts") { loadReceipts(); }
+  }
+  document.querySelectorAll(".nav-btn").forEach(btn => {
+    btn.addEventListener("click", () => switchPage(btn.dataset.page));
+  });
+
+  // Auth
+  function setAuthUI(loggedIn, display, userId) {
+    document.getElementById("authDot").className = "dot" + (loggedIn ? " on" : "");
+    document.getElementById("authStatus").textContent = loggedIn ? "已登录" : "未登录";
+    document.getElementById("loginForm").style.display = loggedIn ? "none" : "block";
+    document.getElementById("twoFaForm").style.display = "none";
+    document.getElementById("loggedInBox").style.display = loggedIn ? "block" : "none";
+    document.getElementById("authUserDisplay").textContent = display || "";
+    document.getElementById("authUserId").textContent = userId || "";
+  }
+
+  async function initAuth() {
+    try {
+      const info = await ipcCall("auth_status");
+      if (info && info.logged_in) {
+        setAuthUI(true, info.display_name || info.username, info.user_id || "");
+      } else {
+        setAuthUI(false);
+      }
+    } catch (e) {}
+  }
+
+  document.getElementById("btnLogin").addEventListener("click", async () => {
+    const username = document.getElementById("loginUser").value.trim();
+    const password = document.getElementById("loginPass").value;
+    if (!username || !password) return toast("请输入用户名和密码", true);
+    const btn = document.getElementById("btnLogin");
+    btn.disabled = true; btn.textContent = "登录中...";
+    try {
+      const res = await ipcCall("login_start", { username, password });
+      if (res.needs_2fa) {
+        state.pending2faUser = username;
+        state.pending2faType = res.two_factor_type || "totp";
+        document.getElementById("loginForm").style.display = "none";
+        document.getElementById("twoFaForm").style.display = "block";
+        document.getElementById("twoFaHint").textContent =
+          state.pending2faType === "email" ? "请输入邮箱一次性验证码 (Email OTP)" : "请输入验证器 6 位动态码 (TOTP)";
+        toast("需要二次验证 (2FA)");
+      } else if (res.success) {
+        document.getElementById("loginPass").value = "";
+        setAuthUI(true, res.display_name, res.user_id);
+        toast("登录成功：" + res.display_name);
+      } else {
+        toast(res.error || "登录失败", true);
+      }
+    } catch (e) {
+      toast(e.message, true);
+    } finally {
+      btn.disabled = false; btn.textContent = "登录 VRChat";
+    }
+  });
+
+  document.getElementById("btnVerify2fa").addEventListener("click", async () => {
+    const code = document.getElementById("twoFaCode").value.trim();
+    if (!code) return toast("请输入验证码", true);
+    try {
+      const res = await ipcCall("login_verify_2fa", {
+        username: state.pending2faUser,
+        code,
+        two_factor_type: state.pending2faType
+      });
+      if (res.success) {
+        document.getElementById("twoFaCode").value = "";
+        document.getElementById("loginPass").value = "";
+        setAuthUI(true, res.display_name, res.user_id);
+        toast("2FA 验证通过：" + res.display_name);
+      } else {
+        toast(res.error || "2FA 验证失败", true);
+      }
+    } catch (e) { toast(e.message, true); }
+  });
+
+  document.getElementById("btnCancel2fa").addEventListener("click", () => {
+    document.getElementById("twoFaForm").style.display = "none";
+    document.getElementById("loginForm").style.display = "block";
+  });
+
+  document.getElementById("btnWhoAmI").addEventListener("click", async () => {
+    try {
+      const r = await ipcCall("who_am_i");
+      if (r.logged_in) {
+        setAuthUI(true, r.display_name, r.user_id);
+        toast("会话有效：" + r.display_name);
+      } else {
+        setAuthUI(false);
+        toast("会话已过期，请重新登录", true);
+      }
+    } catch (e) { toast(e.message, true); }
+  });
+
+  document.getElementById("btnLogout").addEventListener("click", async () => {
+    await ipcCall("logout");
+    setAuthUI(false);
+    toast("已退出登录");
+  });
+
+  document.getElementById("btnOpenLogs").addEventListener("click", () => ipcCall("open_dir", { kind: "logs" }));
+  document.getElementById("btnOpenReceipts").addEventListener("click", () => ipcCall("open_dir", { kind: "receipts" }));
+
+  // Avatar page
+  document.getElementById("btnPickAv").addEventListener("click", async () => {
+    const p = await ipcCall("pick_file", { title: "选择 VRCA 文件", filters: ["vrca"] });
+    if (p && p.path) {
+      document.getElementById("avPath").value = p.path;
+      if (!document.getElementById("avName").value.trim()) {
+        const fname = p.path.split(/[\\/]/).pop().replace(/\.vrca$/i, "");
+        document.getElementById("avName").value = fname;
+      }
+    }
+  });
+  document.getElementById("btnPickAvCover").addEventListener("click", async () => {
+    const p = await ipcCall("pick_file", { title: "选择封面图片", filters: ["png", "jpg", "jpeg", "webp"] });
+    if (p && p.path) {
+      document.getElementById("avCover").value = p.path;
+      refreshFormCover("avCover", "avCoverImg", "avCoverCap");
+    }
+  });
+  document.getElementById("btnClearAvCover").addEventListener("click", () => {
+    document.getElementById("avCover").value = "";
+    refreshFormCover("avCover", "avCoverImg", "avCoverCap");
+  });
+  document.getElementById("avCover").addEventListener("change", () => refreshFormCover("avCover", "avCoverImg", "avCoverCap"));
+
+  document.getElementById("btnPreflightAv").addEventListener("click", async () => {
+    const path = document.getElementById("avPath").value.trim();
+    if (!path) return toast("请先选择 .vrca 文件", true);
+    const btn = document.getElementById("btnPreflightAv");
+    btn.disabled = true; btn.textContent = "预检中...";
+    try {
+      const r = await ipcCall("preflight_avatar", { path });
+      const card = document.getElementById("avPreflightCard");
+      card.style.display = "block";
+      const itemsHtml = (r.items || []).map(it => {
+        const cls = it.level === "ERROR" || it.level === "BUILD_REQUIRED" ? "err" : (it.level === "WARN" || it.level === "REPAIRABLE" ? "warn" : "ok");
+        return '<div style="margin:4px 0"><span class="pill ' + cls + '">' + esc(it.level) + '</span> <b>' + esc(it.code) + '</b> — ' + esc(it.message) + '</div>';
+      }).join("");
+      document.getElementById("avPreflightBody").innerHTML =
+        '<div class="kv">' +
+        '<div class="k">文件大小</div><div class="v">' + fmtBytes(r.file_size) + ' (解压后 ' + fmtBytes(r.uncompressed_size) + ')</div>' +
+        '<div class="k">Unity 版本 / 平台</div><div class="v">' + esc(r.unity_version) + ' / Platform ' + esc(r.target_platform) + '</div>' +
+        '<div class="k">压缩 / BlockDir</div><div class="v">' + esc(r.compression) + ' / BlockDirAtEnd=' + esc(r.block_dir_at_end) + '</div>' +
+        '<div class="k">原始 Blueprint ID</div><div class="v">' + esc(r.blueprint_id || "(未检测到)") + '</div>' +
+        '</div><div style="margin-top:10px">' + itemsHtml + '</div>';
+    } catch (e) { toast(e.message, true); }
+    finally { btn.disabled = false; btn.textContent = "快速预检"; }
+  });
+
+  document.getElementById("btnStartAvatar").addEventListener("click", async () => {
+    const req = {
+      vrca_path: document.getElementById("avPath").value.trim(),
+      name: document.getElementById("avName").value.trim(),
+      description: document.getElementById("avDesc").value,
+      image_path: document.getElementById("avCover").value.trim(),
+      release_status: document.getElementById("avRelease").value
+    };
+    if (!req.vrca_path) return toast("请选择 .vrca 文件", true);
+    try {
+      const job = await ipcCall("start_avatar_upload", req);
+      upsertJob(job);
+      toast("已加入上传队列：" + job.name);
+      switchPage("queue");
+    } catch (e) { toast(e.message, true); }
+  });
+
+  // World page
+  function syncWorldSigControls() {
+    const id = document.getElementById("wWorldId").value.trim();
+    const valid = /^wrld_[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(id);
+    ["wPcSig", "btnPickWPcSig", "wQuestSig", "btnPickWQuestSig"].forEach(k => {
+      document.getElementById(k).disabled = !valid;
+    });
+    if (!valid) {
+      document.getElementById("wPcSig").value = "";
+      document.getElementById("wQuestSig").value = "";
+    }
+  }
+  document.getElementById("wWorldId").addEventListener("input", syncWorldSigControls);
+
+  document.getElementById("btnPickWPc").addEventListener("click", async () => {
+    const p = await ipcCall("pick_file", { title: "选择 PC .vrcw 文件", filters: ["vrcw"] });
+    if (p && p.path) {
+      document.getElementById("wPcPath").value = p.path;
+      if (!document.getElementById("wName").value.trim()) {
+        document.getElementById("wName").value = p.path.split(/[\\/]/).pop().replace(/\.vrcw$/i, "");
+      }
+    }
+  });
+  document.getElementById("btnPickWQuest").addEventListener("click", async () => {
+    const p = await ipcCall("pick_file", { title: "选择 Quest .vrcw 文件", filters: ["vrcw"] });
+    if (p && p.path) document.getElementById("wQuestPath").value = p.path;
+  });
+  document.getElementById("btnClearWQuest").addEventListener("click", () => { document.getElementById("wQuestPath").value = ""; });
+  document.getElementById("btnPickWPcSig").addEventListener("click", async () => {
+    const p = await ipcCall("pick_file", { title: "选择 PC 世界签名 .txt", filters: ["txt"] });
+    if (p && p.path) document.getElementById("wPcSig").value = p.path;
+  });
+  document.getElementById("btnPickWQuestSig").addEventListener("click", async () => {
+    const p = await ipcCall("pick_file", { title: "选择 Quest 世界签名 .txt", filters: ["txt"] });
+    if (p && p.path) document.getElementById("wQuestSig").value = p.path;
+  });
+  document.getElementById("btnPickWCover").addEventListener("click", async () => {
+    const p = await ipcCall("pick_file", { title: "选择世界封面", filters: ["png", "jpg", "jpeg", "webp"] });
+    if (p && p.path) {
+      document.getElementById("wCover").value = p.path;
+      refreshFormCover("wCover", "wCoverImg", "wCoverCap");
+    }
+  });
+  document.getElementById("btnClearWCover").addEventListener("click", () => {
+    document.getElementById("wCover").value = "";
+    refreshFormCover("wCover", "wCoverImg", "wCoverCap");
+  });
+  document.getElementById("wCover").addEventListener("change", () => refreshFormCover("wCover", "wCoverImg", "wCoverCap"));
+
+  document.getElementById("btnProbeWPc").addEventListener("click", async () => {
+    const path = document.getElementById("wPcPath").value.trim();
+    if (!path) return toast("请先选择 PC .vrcw 文件", true);
+    const btn = document.getElementById("btnProbeWPc");
+    btn.disabled = true; btn.textContent = "探测中...";
+    try {
+      const info = await ipcCall("probe_world", { path });
+      document.getElementById("wProbeCard").style.display = "block";
+      document.getElementById("wProbeBody").innerHTML =
+        '<div class="kv">' +
+        '<div class="k">目标平台</div><div class="v">' + esc(info.platform_name) + ' (' + esc(info.platform) + ')</div>' +
+        '<div class="k">Unity 版本</div><div class="v">' + esc(info.unity_version) + '</div>' +
+        '<div class="k">源包 World ID</div><div class="v">' + esc(info.world_id) + '</div>' +
+        '<div class="k">主场景节点</div><div class="v">' + esc(info.scene_name) + '</div>' +
+        '<div class="k">VRCF 内嵌签名</div><div class="v">' + (info.has_embedded_signature ? "已检测到内嵌签名" : "无内嵌签名") + '</div>' +
+        '</div>';
+    } catch (e) { toast(e.message, true); }
+    finally { btn.disabled = false; btn.textContent = "探测信息"; }
+  });
+
+  document.getElementById("btnStartWorld").addEventListener("click", async () => {
+    const req = {
+      pc_vrcw_path: document.getElementById("wPcPath").value.trim(),
+      quest_vrcw_path: document.getElementById("wQuestPath").value.trim(),
+      name: document.getElementById("wName").value.trim(),
+      description: document.getElementById("wDesc").value,
+      image_path: document.getElementById("wCover").value.trim(),
+      release_status: document.getElementById("wRelease").value,
+      world_id: document.getElementById("wWorldId").value.trim(),
+      pc_signature_path: document.getElementById("wPcSig").value.trim(),
+      quest_signature_path: document.getElementById("wQuestSig").value.trim()
+    };
+    if (!req.pc_vrcw_path && !req.quest_vrcw_path) return toast("请至少选择一个 .vrcw 文件", true);
+    try {
+      const job = await ipcCall("start_world_upload", req);
+      upsertJob(job);
+      toast("世界任务已启动：" + job.name);
+      switchPage("queue");
+    } catch (e) { toast(e.message, true); }
+  });
+
+  // Scan page
+  document.getElementById("btnPickScanDir").addEventListener("click", async () => {
+    const r = await ipcCall("pick_folder", { title: "选择包含 VRCA / VRCW 的目录" });
+    if (r && r.path) document.getElementById("scanDir").value = r.path;
+  });
+  document.getElementById("btnRunScan").addEventListener("click", async () => {
+    const path = document.getElementById("scanDir").value.trim();
+    if (!path) return toast("请选择扫描目录", true);
+    try {
+      const entries = await ipcCall("scan_folder", { path });
+      state.scanEntries = entries || [];
+      document.getElementById("scanCount").textContent = state.scanEntries.length;
+      renderScan();
+    } catch (e) { toast(e.message, true); }
+  });
+
+  function renderScan() {
+    const el = document.getElementById("scanList");
+    if (!state.scanEntries.length) { el.innerHTML = '<div class="muted">未发现 .vrca / .vrcw 文件。</div>'; return; }
+    el.innerHTML = state.scanEntries.map((item, idx) =>
+      '<div class="list-item">' +
+      '<div class="row" style="justify-content:space-between">' +
+      '<div><b>' + esc(item.name) + '</b> <span class="pill">' + esc(item.platform_label) + '</span> <span class="muted">' + fmtBytes(item.size_bytes) + '</span></div>' +
+      '<div class="row"><button onclick="window.__loadScan(' + idx + ')">载入表单</button></div>' +
+      '</div>' +
+      '<div class="small-note">' + esc(item.pc_path || item.quest_path) + '</div>' +
+      (item.cover_path ? '<div class="small-note">封面: ' + esc(item.cover_path) + '</div>' : '') +
+      (item.warning ? '<div class="small-note" style="color:var(--warn)">' + esc(item.warning) + '</div>' : '') +
+      '</div>'
+    ).join("");
+  }
+
+  window.__loadScan = function(idx) {
+    const item = state.scanEntries[idx];
+    if (!item) return;
+    if (item.kind === "avatar") {
+      document.getElementById("avPath").value = item.pc_path;
+      document.getElementById("avName").value = item.name;
+      document.getElementById("avCover").value = item.cover_path || "";
+      document.getElementById("avDesc").value = item.description_preview || "";
+      refreshFormCover("avCover", "avCoverImg", "avCoverCap");
+      switchPage("avatar");
+    } else {
+      document.getElementById("wPcPath").value = item.pc_path || "";
+      document.getElementById("wQuestPath").value = item.quest_path || "";
+      document.getElementById("wName").value = item.name;
+      document.getElementById("wCover").value = item.cover_path || "";
+      document.getElementById("wDesc").value = item.description_preview || "";
+      document.getElementById("wWorldId").value = item.world_id_hint || "";
+      syncWorldSigControls();
+      refreshFormCover("wCover", "wCoverImg", "wCoverCap");
+      switchPage("world");
+    }
+    toast("已载入：" + item.name);
+  };
+
+  // Queue & Checkpoints
+  function upsertJob(job) {
+    const idx = state.jobs.findIndex(j => j.job_id === job.job_id);
+    if (idx >= 0) state.jobs[idx] = job;
+    else state.jobs.unshift(job);
+  }
+
+  function updateQueueBadge() {
+    const active = state.jobs.filter(j => j.state === "running").length + state.checkpoints.length;
+    const b = document.getElementById("queueBadge");
+    b.textContent = active;
+    b.classList.toggle("hidden", active === 0);
+  }
+
+  async function refreshQueue() {
+    try {
+      state.jobs = await ipcCall("list_jobs");
+      renderJobs();
+      await loadCheckpoints();
+      updateQueueBadge();
+    } catch (e) {}
+  }
+
+  async function loadCheckpoints() {
+    try {
+      state.checkpoints = await ipcCall("list_checkpoints");
+      renderCheckpoints();
+      updateQueueBadge();
+    } catch (e) {}
+  }
+
+  document.getElementById("btnRefreshQueue").addEventListener("click", refreshQueue);
+  document.getElementById("btnClearFinished").addEventListener("click", async () => {
+    try {
+      const r = await ipcCall("clear_finished_jobs");
+      toast("已清理 " + (r.removed || 0) + " 条已结束任务");
+      refreshQueue();
+    } catch (e) { toast(e.message, true); }
+  });
+
+  function jobStateLabel(st) {
+    if (st === "completed") return "已完成";
+    if (st === "running") return "运行中";
+    if (st === "cancelled") return "已停止";
+    return "失败";
+  }
+
+  function updateJobCardInPlace(j) {
+    const card = document.querySelector('#jobsList .list-item[data-job-id="' + j.job_id + '"]');
+    if (!card) return false;
+    const stageEl = card.querySelector(".js-stage");
+    const barEl = card.querySelector(".js-bar");
+    const localEl = card.querySelector(".js-local");
+    const uploadEl = card.querySelector(".js-upload");
+    const secEl = card.querySelector(".js-sec");
+    const totalEl = card.querySelector(".js-total");
+    if (!stageEl || !barEl || !localEl || !uploadEl || !secEl || !totalEl) return false;
+    stageEl.textContent = j.stage;
+    barEl.style.width = j.total_progress + "%";
+    totalEl.textContent = j.total_progress + "%";
+    localEl.textContent = "本地处理: " + j.local_progress + "%";
+    uploadEl.textContent = "文件上传: " + j.upload_progress + "%";
+    secEl.textContent = "服务端校验: " + j.security_progress + "%";
+    return true;
+  }
+
+  function jobKindBadge(kind, platform) {
+    const plat = platform === "standalonewindows" ? "PC" : (platform === "android" ? "Quest" : platform);
+    if (kind === "world") return '<span class="pill kind-world">世界 · ' + esc(plat) + '</span>';
+    return '<span class="pill kind-avatar">模型 · ' + esc(plat) + '</span>';
+  }
+
+  function hydrateJobThumb(jobId, imagePath) {
+    const key = (imagePath || "").trim();
+    const img = document.getElementById("job-thumb-" + jobId);
+    if (!img) return;
+    if (state.localImgCache[key] && state.localImgCache[key].data_url) {
+      img.src = state.localImgCache[key].data_url;
+      return;
+    }
+    loadLocalCoverData(key).then(r => {
+      const target = document.getElementById("job-thumb-" + jobId);
+      if (target && r && r.data_url) target.src = r.data_url;
+    }).catch(() => {});
+  }
+
+  function renderJobs() {
+    const el = document.getElementById("jobsList");
+    if (!state.jobs.length) { el.innerHTML = '<div class="muted">当前没有任务。</div>'; return; }
+    el.innerHTML = state.jobs.map(j => {
+      const pillCls = j.state === "completed" ? "ok" : (j.state === "running" ? "run" : "err");
+      const barCls = j.state === "completed" ? " ok" : (j.state === "running" ? "" : " err");
+      const kindCls = j.kind === "world" ? " kind-world" : " kind-avatar";
+      const openLog = !!state.expandedLogs[j.job_id];
+      const logsText = (state.jobLogs[j.job_id] || []).join("\n");
+      const timeInfo = j.finished_at
+        ? ('开始: ' + esc(j.started_at) + ' | 结束: ' + esc(j.finished_at))
+        : ('开始: ' + esc(j.started_at || "-"));
+      const cached = state.localImgCache[(j.image_path || "").trim()];
+      const thumbSrc = cached && cached.data_url ? (' src="' + cached.data_url + '"') : '';
+      return '<div class="list-item' + kindCls + '" data-job-id="' + esc(j.job_id) + '">' +
+        '<div class="job-layout">' +
+        '<img class="job-thumb" id="job-thumb-' + esc(j.job_id) + '"' + thumbSrc + ' alt="封面" />' +
+        '<div class="job-body">' +
+        '<div class="row" style="justify-content:space-between">' +
+        '<div>' + jobKindBadge(j.kind, j.platform) + ' <b>' + esc(j.name) + '</b> ' +
+        '<span class="pill ' + pillCls + '">' + jobStateLabel(j.state) + '</span> ' +
+        '<span class="pill ' + pillCls + ' js-stage">' + esc(j.stage) + '</span></div>' +
+        '<div class="row">' +
+        (j.resource_id ? '<button onclick="window.__copyText(\'' + esc(j.resource_id) + '\')">复制 ID</button>' : '') +
+        (j.state === "running" ? '<button class="danger" onclick="window.__cancelJob(\'' + esc(j.job_id) + '\')">停止</button>' : '') +
+        '<button onclick="window.__toggleLog(\'' + esc(j.job_id) + '\')">' + (openLog ? '隐藏日志' : '查看日志') + '</button>' +
+        '<button onclick="window.__openLogFile(\'' + esc(j.job_id) + '\')">记事本打开</button>' +
+        '</div></div>' +
+        '<div class="job-meta"><span>任务编号: <code>#' + esc(j.job_id) + '</code></span><span>' + timeInfo + '</span><span>总进度: <b class="js-total">' + j.total_progress + '%</b></span></div>' +
+        '<div class="progress-wrap"><div class="progress-track"><div class="progress-bar' + barCls + ' js-bar" style="width:' + j.total_progress + '%"></div></div>' +
+        '<div class="stage-bars">' +
+        '<span class="js-local">本地处理: ' + j.local_progress + '%</span>' +
+        '<span class="js-upload">文件上传: ' + j.upload_progress + '%</span>' +
+        '<span class="js-sec">服务端校验: ' + j.security_progress + '%</span>' +
+        '</div></div>' +
+        (j.resource_id ? '<div class="small-note">资源 ID: <code>' + esc(j.resource_id) + '</code></div>' : '') +
+        (j.error ? '<div class="small-note" style="color:var(--err)">' + esc(j.error) + '</div>' : '') +
+        '</div></div>' +
+        (openLog ? '<div class="log-box" id="logbox-' + esc(j.job_id) + '">' + esc(logsText || "暂无日志") + '</div>' : '') +
+        '</div>';
+    }).join("");
+    state.jobs.forEach(j => hydrateJobThumb(j.job_id, j.image_path));
+  }
+
+  window.__toggleLog = async function(jobId) {
+    state.expandedLogs[jobId] = !state.expandedLogs[jobId];
+    renderJobs();
+    if (state.expandedLogs[jobId]) {
+      try {
+        const lines = await ipcCall("get_job_logs", { job_id: jobId });
+        if (Array.isArray(lines) && lines.length) {
+          state.jobLogs[jobId] = lines;
+          const box = document.getElementById("logbox-" + jobId);
+          if (box) {
+            box.textContent = lines.join("\n");
+            box.scrollTop = box.scrollHeight;
+          }
+        }
+      } catch (e) {}
+    }
+  };
+  window.__openLogFile = async function(jobId) {
+    try { await ipcCall("open_log_file", { job_id: jobId }); }
+    catch (e) { toast(e.message, true); }
+  };
+  window.__cancelJob = async function(jobId) {
+    try { await ipcCall("cancel_job", { job_id: jobId }); toast("已发送停止信号"); } catch (e) { toast(e.message, true); }
+  };
+  window.__copyText = function(txt) {
+    if (navigator.clipboard) navigator.clipboard.writeText(txt);
+    toast("已复制: " + txt);
+  };
+
+  function renderCheckpoints() {
+    const el = document.getElementById("checkpointsList");
+    if (!state.checkpoints.length) { el.innerHTML = '<div class="muted">暂无未完成断点。</div>'; return; }
+    el.innerHTML = state.checkpoints.map(cp =>
+      '<div class="list-item">' +
+      '<div class="row" style="justify-content:space-between">' +
+      '<div><b>' + esc(cp.name) + '</b> <span class="pill warn">' + esc(cp.kind + ' · ' + cp.stage) + '</span> <span class="muted"><code>#' + esc(cp.task_id) + '</code></span></div>' +
+      '<div class="row">' +
+      '<button class="primary" onclick="window.__resumeCp(\'' + esc(cp.task_id) + '\', this)">断点续传</button>' +
+      '<button class="danger" onclick="window.__deleteCp(\'' + esc(cp.task_id) + '\')">删除</button>' +
+      '</div></div>' +
+      '<div class="small-note">目标 ID: ' + esc(cp.target_id || "(待生成)") + ' | 源文件: ' + esc(cp.source_path) + '</div>' +
+      '</div>'
+    ).join("");
+  }
+
+  window.__resumeCp = async function(taskId, btnEl) {
+    if (btnEl) { btnEl.disabled = true; btnEl.textContent = "恢复中..."; }
+    try {
+      const job = await ipcCall("resume_checkpoint", { task_id: taskId });
+      upsertJob(job);
+      toast("已从断点恢复任务：" + job.name);
+      await refreshQueue();
+    } catch (e) {
+      toast(e.message, true);
+      if (btnEl) { btnEl.disabled = false; btnEl.textContent = "断点续传"; }
+    }
+  };
+  window.__deleteCp = async function(taskId) {
+    try { await ipcCall("delete_checkpoint", { task_id: taskId }); loadCheckpoints(); toast("断点已删除"); } catch (e) { toast(e.message, true); }
+  };
+
+  // Download page
+  document.getElementById("btnLoadVrcaList").addEventListener("click", async () => {
+    const btn = document.getElementById("btnLoadVrcaList");
+    btn.disabled = true; btn.textContent = "加载中...";
+    try {
+      state.vrcaFiles = await ipcCall("list_vrca_files");
+      renderVrcaList();
+      if (state.vrcaFiles.length) {
+        selectDlPreview(state.vrcaFiles[0].id);
+        // Kick off 6-thread background cover prefetch (+ disk cache) immediately
+        const prefetchItems = state.vrcaFiles.map(f => ({
+          id: f.id,
+          url: (f.thumbnail_image_url || "").trim(),
+          fallback_url: (f.image_url || "").trim()
+        }));
+        ipcCall("prefetch_remote_images", { items: prefetchItems }).catch(() => {});
+      }
+      toast("已加载 " + state.vrcaFiles.length + " 个 VRCA 文件，正在后台并发预载封面...");
+    } catch (e) { toast(e.message, true); }
+    finally { btn.disabled = false; btn.textContent = "拉取模型列表"; }
+  });
+  document.getElementById("dlSearch").addEventListener("input", renderVrcaList);
+  document.getElementById("btnDlSelectAll").addEventListener("click", () => {
+    const boxes = Array.from(document.querySelectorAll(".dl-chk"));
+    if (!boxes.length) return;
+    const allChecked = boxes.every(b => b.checked);
+    boxes.forEach(b => { b.checked = !allChecked; });
+  });
+  document.getElementById("btnCopyDlAvatarId").addEventListener("click", () => {
+    const f = state.vrcaFiles.find(x => x.id === state.selectedDlId);
+    if (f && f.avatar_id) window.__copyText(f.avatar_id);
+  });
+
+  let dlPreviewSeq = 0;
+  async function selectDlPreview(fileId) {
+    const seq = ++dlPreviewSeq;
+    state.selectedDlId = fileId;
+    document.querySelectorAll("#dlList tbody tr").forEach(tr => {
+      tr.classList.toggle("sel", tr.dataset.fileId === fileId);
+    });
+    const f = state.vrcaFiles.find(x => x.id === fileId);
+    if (!f) return;
+    const title = f.avatar_name || f.name;
+    document.getElementById("dlPrevName").textContent = title;
+    document.getElementById("dlPrevMeta").textContent =
+      (f.avatar_id || f.id) + " · " + fmtBytes(f.size_bytes) + " · " + (f.release_status || "-");
+    const act = document.getElementById("dlPrevActions");
+    if (act) act.style.display = f.avatar_id ? "flex" : "none";
+    document.getElementById("dlPrevDesc").textContent =
+      (f.description && f.description.trim()) ? f.description.trim() : "(该模型未填写简介)";
+
+    const img = document.getElementById("dlPrevImg");
+    const loading = document.getElementById("dlPrevLoading");
+    const primaryUrl = (f.thumbnail_image_url || "").trim();
+    const fallbackUrl = (f.image_url || "").trim();
+    const url = primaryUrl || fallbackUrl;
+    const cachedUrl = state.remoteImgCache[fileId] || (url && state.remoteImgCache[url]);
+    if (cachedUrl) {
+      if (loading) loading.classList.remove("show");
+      img.src = cachedUrl;
+      return;
+    }
+    // Clear previous model's image immediately so stale artwork never lingers
+    img.removeAttribute("src");
+    if (loading) loading.classList.add("show");
+    try {
+      const r = await ipcCall("preview_remote_image", { url, fallback_url: fallbackUrl !== url ? fallbackUrl : "" });
+      if (r && r.data_url) {
+        state.remoteImgCache[fileId] = r.data_url;
+        if (url) state.remoteImgCache[url] = r.data_url;
+        const rowImg = document.getElementById("dl-thumb-" + fileId);
+        if (rowImg) rowImg.src = r.data_url;
+        if (seq === dlPreviewSeq && state.selectedDlId === fileId) {
+          img.src = r.data_url;
+          if (loading) loading.classList.remove("show");
+        }
+      }
+    } catch (e) {
+      if (seq === dlPreviewSeq && loading) loading.classList.remove("show");
+    }
+  }
+  window.__selectDlRow = function(fileId) { selectDlPreview(fileId); };
+
+  function renderVrcaList() {
+    const q = document.getElementById("dlSearch").value.trim().toLowerCase();
+    const filtered = state.vrcaFiles.filter(f =>
+      !q || (f.avatar_name || f.name).toLowerCase().includes(q) ||
+      (f.description || "").toLowerCase().includes(q) ||
+      (f.avatar_id || "").toLowerCase().includes(q) || (f.id || "").toLowerCase().includes(q)
+    );
+    const el = document.getElementById("dlList");
+    if (!filtered.length) { el.innerHTML = '<div class="muted">没有匹配的模型文件。</div>'; return; }
+    el.innerHTML = '<table class="table"><thead><tr><th style="width:28px"></th><th>模型名称 / ID / 简介</th><th style="width:76px;white-space:nowrap">大小</th><th style="width:66px;white-space:nowrap">状态</th><th style="width:128px;white-space:nowrap">更新时间</th></tr></thead><tbody>' +
+      filtered.map(f => {
+        const descSnip = (f.description || "").trim().replace(/\s+/g, " ").slice(0, 44);
+        const selCls = state.selectedDlId === f.id ? ' class="sel"' : '';
+        const rawTime = (f.updated_at || f.created_at || "").replace("T", " ").slice(0, 16);
+        const idLine = f.avatar_id ? (f.avatar_id + ' · ' + f.id) : f.id;
+        const thumbUrl = (f.thumbnail_image_url || f.image_url || "").trim();
+        const cachedThumb = state.remoteImgCache[f.id] || (thumbUrl && state.remoteImgCache[thumbUrl]);
+        const thumbAttr = cachedThumb ? (' src="' + cachedThumb + '"') : '';
+        return '<tr' + selCls + ' data-file-id="' + esc(f.id) + '" onclick="window.__selectDlRow(\'' + esc(f.id) + '\')">' +
+          '<td onclick="event.stopPropagation()"><input type="checkbox" class="dl-chk" value="' + esc(f.id) + '" /></td>' +
+          '<td style="word-break:break-all"><div class="dl-name-cell">' +
+          '<img class="dl-row-thumb" id="dl-thumb-' + esc(f.id) + '"' + thumbAttr + ' alt="" />' +
+          '<div style="min-width:0;flex:1"><b>' + esc(f.avatar_name || f.name) + '</b>' +
+          (descSnip ? '<div class="small-note" style="color:#a7b5cc">' + esc(descSnip) + '</div>' : '') +
+          '<div class="small-note" style="font-family:Consolas,monospace;font-size:10.5px">' + esc(idLine) + '</div></div></div></td>' +
+          '<td style="white-space:nowrap">' + fmtBytes(f.size_bytes) + '</td>' +
+          '<td style="white-space:nowrap"><span class="pill">' + esc(f.release_status || "-") + '</span></td>' +
+          '<td class="muted" style="white-space:nowrap;font-family:Consolas,monospace;font-size:11.5px">' + esc(rawTime || "-") + '</td>' +
+          '</tr>';
+      }).join("") + '</tbody></table>';
+  }
+
+  document.getElementById("btnDownloadSelected").addEventListener("click", async () => {
+    const ids = Array.from(document.querySelectorAll(".dl-chk:checked")).map(c => c.value);
+    if (!ids.length) return toast("请先勾选要下载的模型", true);
+    const folder = await ipcCall("pick_folder", { title: "选择模型保存目录" });
+    if (!folder || !folder.path) return;
+    const items = state.vrcaFiles.filter(f => ids.includes(f.id));
+    const download_cover = !!document.getElementById("dlWithCover").checked;
+    const download_description = !!document.getElementById("dlWithDesc").checked;
+    try {
+      const r = await ipcCall("download_vrca_batch", {
+        target_dir: folder.path,
+        items,
+        download_cover,
+        download_description
+      });
+      toast("批量下载完成：模型 " + r.downloaded + "/" + r.total + "，封面 " + (r.covers_saved || 0) + "，简介 " + (r.descriptions_saved || 0));
+    } catch (e) { toast(e.message, true); }
+  });
+
+  // Receipts page
+  async function loadReceipts() {
+    const q = document.getElementById("rcptSearch").value.trim();
+    try {
+      state.receipts = await ipcCall("list_receipts", { query: q });
+      renderReceipts();
+    } catch (e) {}
+  }
+  document.getElementById("btnLoadReceipts").addEventListener("click", loadReceipts);
+  document.getElementById("rcptSearch").addEventListener("input", loadReceipts);
+
+  function renderReceipts() {
+    const el = document.getElementById("receiptsList");
+    if (!state.receipts.length) { el.innerHTML = '<div class="card muted">暂无上传回执记录。</div>'; return; }
+    el.innerHTML = state.receipts.map(r => {
+      const diff = r.diff;
+      return '<div class="card">' +
+        '<div class="row" style="justify-content:space-between">' +
+        '<div><b>' + esc(r.name) + '</b> <span class="pill ok">' + esc(r.kind.toUpperCase() + ' · ' + r.platform) + '</span> <span class="muted">' + esc((r.created_at_utc || "").slice(0, 19)) + '</span></div>' +
+        '<div class="row"><button onclick="window.__copyText(\'' + esc(r.resource_id) + '\')">复制 ID</button></div>' +
+        '</div>' +
+        '<div class="kv">' +
+        '<div class="k">资源 ID</div><div class="v">' + esc(r.resource_id) + '</div>' +
+        '<div class="k">Bundle File ID</div><div class="v">' + esc(r.bundle_file_id) + '</div>' +
+        '<div class="k">文件处理状态</div><div class="v">' + esc(r.file_processing_status || "-") + '</div>' +
+        '<div class="k">安全分析状态</div><div class="v">' + esc(r.security_analysis) + (r.security_status_code ? ' (HTTP ' + r.security_status_code + ')' : '') + '</div>' +
+        '<div class="k">源文件 SHA-256</div><div class="v">' + esc(r.source_sha256) + ' (' + fmtBytes(r.source_size) + ')</div>' +
+        '<div class="k">成品包 SHA-256</div><div class="v">' + esc(r.prepared_sha256) + ' (' + fmtBytes(r.prepared_size) + ')</div>' +
+        (diff ? '<div class="k">UnityFS 差异摘要</div><div class="v">' + esc(diff.source_compression) + ' -> ' + esc(diff.output_compression) + ' | dirs: ' + diff.source_dir_count + ' -> ' + diff.output_dir_count + ' | ' + esc(diff.cab_summary) + '</div>' : '') +
+        '</div></div>';
+    }).join("");
+  }
+
+  initAuth();
+  refreshQueue();
+  refreshFormCover("avCover", "avCoverImg", "avCoverCap");
+  refreshFormCover("wCover", "wCoverImg", "wCoverCap");
+  loadLocalCoverData("").then(r => {
+    const img = document.getElementById("dlPrevImg");
+    if (img && !img.src && r && r.data_url) img.src = r.data_url;
+  }).catch(() => {});
+})();
+</script>
+</body>
+</html>
+"##;
+

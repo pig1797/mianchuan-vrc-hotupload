@@ -1,0 +1,41 @@
+[package]
+name = "mianchuan-uploader"
+version = "2.0.0"
+edition = "2021"
+description = "Mianchuan VRChat VRCA/VRCW Unity-free hot uploader (Rust + WebView2)"
+license = "AGPL-3.0-only"
+
+[dependencies]
+base64 = "0.22"
+blake2 = "0.10"
+chrono = { version = "0.4", features = ["serde"] }
+lz4_flex = "0.11"
+md-5 = "0.10"
+md4 = "0.10"
+png = "0.17"
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "native-tls", "gzip", "deflate"] }
+rfd = "0.15"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.10"
+tao = "0.30"
+uuid = { version = "1", features = ["v4"] }
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_Security_Cryptography",
+    "Win32_System_Memory",
+    "Win32_System_Registry",
+] }
+wry = "0.47"
+xz2 = { version = "0.1", features = ["static"] }
+
+[build-dependencies]
+cc = "1.1"
+winres = "0.1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+panic = "abort"
