@@ -1,18 +1,16 @@
 <p align="center">
-  <a href="README.zh-CN.md"><img src="https://img.shields.io/badge/%F0%9F%87%A8%F0%9F%87%B3_%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-E53935?style=for-the-badge" alt="简体中文" /></a>
-  <a href="README.md"><img src="https://img.shields.io/badge/%F0%9F%87%BA%F0%9F%87%B8_English-1E88E5?style=for-the-badge" alt="English" /></a>
-  <a href="README.ja.md"><img src="https://img.shields.io/badge/%F0%9F%87%AF%F0%9F%87%B5_%E6%97%A5%E6%9C%AC%E8%AA%9E-8E24AA?style=for-the-badge" alt="日本語" /></a>
-  <a href="README.ko.md"><img src="https://img.shields.io/badge/%F0%9F%87%B0%F0%9F%87%B7_%ED%95%9C%EA%B5%AD%EC%96%B4-00897B?style=for-the-badge" alt="한국어" /></a>
+  <a href="README.zh-CN.md"><img src="assets/badges/lang-zh.svg" alt="简体中文" height="32" /></a>&nbsp;
+  <a href="README.md"><img src="assets/badges/lang-en.svg" alt="English" height="32" /></a>&nbsp;
+  <a href="README.ja.md"><img src="assets/badges/lang-ja.svg" alt="日本語" height="32" /></a>&nbsp;
+  <a href="README.ko.md"><img src="assets/badges/lang-ko-active.svg" alt="한국어" height="32" /></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/pig1797/mianchuan-vrc-hotupload/releases/latest/download/MianchuanUploader.exe">
-    <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F_.EXE_%EB%B0%94%EB%A1%9C_%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C-Windows_x64_%EB%8B%A8%EC%9D%BC_%ED%8C%8C%EC%9D%BC-2ea44f?style=for-the-badge" alt="Direct Download EXE" />
-  </a>
+  <a href="https://github.com/pig1797/mianchuan-vrc-hotupload/releases/latest/download/MianchuanUploader.exe"><img src="assets/badges/download-exe.svg" alt="Download .EXE" height="48" /></a>
 </p>
 
-> 👆 **위 초록색 버튼을 눌러 `.exe` 를 바로 다운로드해 실행하세요 (우측 상단 `Code → Download ZIP` 은 소스 코드입니다).**
-
+> [!TIP]
+> 위 버튼을 눌러 .exe 를 바로 다운로드해 실행하세요 (우측 상단 초록색 Code → Download ZIP 은 소스 코드입니다) · [전체 릴리스](https://github.com/pig1797/mianchuan-vrc-hotupload/releases)
 # 몐촨 VRC 핫 업로더 (v2.0 · Pure Rust 단일 파일 에디션)
 
 **제작자:** 몐촨 (Mianchuan / 眠川)  

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="340" height="48" viewBox="0 0 340 48" role="img" aria-label="Download Windows x64 EXE">
+  <defs>
+    <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#0891b2"/>
+    </linearGradient>
+    <linearGradient id="hi" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="338" height="46" rx="12" fill="url(#g)"/>
+  <rect x="1.5" y="1.5" width="337" height="45" rx="11.5" fill="none" stroke="url(#hi)" stroke-width="1"/>
+  <g transform="translate(26, 13)" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M11 2v12"/>
+    <path d="M6.5 9.5L11 14l4.5-4.5"/>
+    <path d="M3 18h16"/>
+  </g>
+  <text x="184" y="29" text-anchor="middle" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif" font-size="14.5" font-weight="600" letter-spacing="0.2">Download .EXE · 点此直接下载</text>
+</svg>
