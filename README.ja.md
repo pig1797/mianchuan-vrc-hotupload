@@ -1,9 +1,17 @@
 <p align="center">
-  <a href="README.md">English</a> |
-  <a href="README.zh-CN.md">简体中文</a> |
-  <strong>日本語</strong> |
-  <a href="README.ko.md">한국어</a>
+  <a href="README.zh-CN.md"><img src="https://img.shields.io/badge/%F0%9F%87%A8%F0%9F%87%B3_%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-E53935?style=for-the-badge" alt="简体中文" /></a>
+  <a href="README.md"><img src="https://img.shields.io/badge/%F0%9F%87%BA%F0%9F%87%B8_English-1E88E5?style=for-the-badge" alt="English" /></a>
+  <a href="README.ja.md"><img src="https://img.shields.io/badge/%F0%9F%87%AF%F0%9F%87%B5_%E6%97%A5%E6%9C%AC%E8%AA%9E-8E24AA?style=for-the-badge" alt="日本語" /></a>
+  <a href="README.ko.md"><img src="https://img.shields.io/badge/%F0%9F%87%B0%F0%9F%87%B7_%ED%95%9C%EA%B5%AD%EC%96%B4-00897B?style=for-the-badge" alt="한국어" /></a>
 </p>
+
+<p align="center">
+  <a href="https://github.com/pig1797/mianchuan-vrc-hotupload/releases/latest/download/MianchuanUploader.exe">
+    <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F_.EXE_%E3%82%92%E7%9B%B4%E6%8E%A5%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89-Windows_x64_%E5%8D%98%E4%B8%80%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB-2ea44f?style=for-the-badge" alt="Direct Download EXE" />
+  </a>
+</p>
+
+> 👆 **上の緑ボタンから `.exe` を直接ダウンロードして起動してください（右上の `Code → Download ZIP` はソースコードです）。**
 
 # 眠川 VRC ホットアップローダー（v2.0 · Pure Rust 単一ファイル版）
 
