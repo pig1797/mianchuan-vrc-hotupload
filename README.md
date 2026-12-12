@@ -74,9 +74,10 @@ Maintained code in this repository is licensed under **GNU AGPL-3.0 (`AGPL-3.0-o
 <details>
 <summary>Multilingual Summary (简体中文 / 繁體中文 / 日本語 / 한국어)</summary>
 
-- **简体中文**：眠川 VRChat 热上传工具（VRCA 模型 / VRCW 世界免 Unity 上传器，支持 PC / Quest 双端、文件夹扫描、断点续传、模型与封面/简介批量下载，Rust 单文件，内置中英日韩切换）。
+- **English**: VRChat VRCA / VRCW hotswap upload & Unity-free AssetBundle uploader / UnityFS repack tool for Windows x64 (upload avatars and PC/Quest worlds without Unity, single-file Rust app).
+- **简体中文**：眠川 VRChat 热上传工具（VRCA 模型 / VRCW 世界免 Unity 上传器，AssetBundle / UnityFS 重打包，支持 PC / Quest 双端、文件夹扫描、断点续传、模型与封面/简介批量下载，Rust 单文件，内置中英日韩切换）。
 - **繁體中文**：眠川 VRChat 熱插拔工具（VRCA 模型 / VRCW 世界免 Unity 上傳器，支援 PC / Quest 雙端、資料夾掃描、斷點續傳與模型批量下載）。
-- **日本語**：Unity なしで VRChat アバター（.vrca）・ワールド（.vrcw）を直接アップロード・再アップロードできる単一ファイル Rust ホットスワップアップローダー（PC / Quest 両対応、日本語 UI 内蔵）。
-- **한국어**：유니티 없이 VRChat 아바타(.vrca) 및 월드(.vrcw)를 직접 업로드·재업로드하는 단일 파일 Rust 핫스왑 업로더 (PC / Quest 지원, 한국어 UI 내장).
+- **日本語**：Unity 不要（Unity なし）で VRChat アバター（.vrca）・ワールド（.vrcw）のアセットバンドルを直接アップロード・再アップロード・VRCA 再パックできる単一ファイル Rust ホットスワップ / ホットアップロード アバター アップロード ツール（PC / Quest 両対応、日本語 UI 内蔵）。
+- **한국어**：Unity 없이（유니티 없이）VRChat 아바타(.vrca) 및 월드(.vrcw) 에셋번들 업로드·재업로드·VRCA 리팩을 지원하는 단일 파일 Rust 핫스왑 / 핫 업로드 아바타 업로드 도구 (PC / Quest 지원, 한국어 UI 내장).
 
 </details>
