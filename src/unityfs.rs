@@ -9,7 +9,8 @@ use xz2::read::XzDecoder;
 use xz2::stream::Stream;
 
 const MAX_META_BYTES: usize = 64 * 1024 * 1024;
-const MAX_BLOCK_BYTES: usize = 1024 * 1024 * 1024;
+const MAX_BLOCK_BYTES: usize = 3584 * 1024 * 1024;
+const MAX_LZ4_BLOCK_BYTES: usize = 256 * 1024 * 1024;
 const LZ4_CHUNK_SIZE: usize = 128 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -295,7 +296,10 @@ impl UnityFsBundle {
             let csize = block.compressed_size as usize;
             let usize_len = block.uncompressed_size as usize;
             if usize_len > MAX_BLOCK_BYTES {
-                return Err(format!("块 #{idx} 解压尺寸异常过大: {usize_len}"));
+                return Err(format!("块 #{idx} 解压尺寸超过 3.5 GiB 上限: {usize_len}"));
+            }
+            if (comp_type == 2 || comp_type == 3) && usize_len > MAX_LZ4_BLOCK_BYTES {
+                return Err(format!("LZ4 块 #{idx} 解压尺寸异常过大: {usize_len}"));
             }
             match comp_type {
                 0 => {

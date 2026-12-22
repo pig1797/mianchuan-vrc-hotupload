@@ -27,14 +27,16 @@ impl AuthStore {
     }
 
     pub fn save(&self, cache: &AuthCache) -> Result<(), String> {
-        fs::create_dir_all(&self.auth_dir).map_err(|e| format!("创建认证目录失败: {e}"))?;
+        fs::create_dir_all(&self.auth_dir)
+            .map_err(|e| format!("创建认证目录失败 ({}): {e}", self.auth_dir.display()))?;
         let json = serde_json::to_vec(cache).map_err(|e| format!("序列化认证缓存失败: {e}"))?;
         let enc = dpapi_protect(&json)?;
         let text = format!(
             "dpapi:{}",
             base64::engine::general_purpose::STANDARD.encode(enc)
         );
-        fs::write(self.auth_path(), text).map_err(|e| format!("写入认证缓存失败: {e}"))
+        let p = self.auth_path();
+        fs::write(&p, text).map_err(|e| format!("写入认证缓存失败 ({}): {e}", p.display()))
     }
 
     pub fn load(&self) -> Option<AuthCache> {
@@ -135,6 +137,19 @@ pub fn dpapi_unprotect(cipher: &[u8]) -> Result<Vec<u8>, String> {
     }
 }
 
+fn is_dir_writable(dir: &Path) -> bool {
+    if fs::create_dir_all(dir).is_err() {
+        return false;
+    }
+    let probe = dir.join(format!(".write_probe_{}", uuid::Uuid::new_v4().simple()));
+    if fs::write(&probe, b"ok").is_ok() {
+        let _ = fs::remove_file(&probe);
+        true
+    } else {
+        false
+    }
+}
+
 pub fn resolve_default_auth_dir(runtime_dir: &Path) -> (PathBuf, bool) {
     if let Ok(override_dir) = std::env::var("HOTUPLOAD_AUTH_DIR") {
         let trimmed = override_dir.trim();
@@ -146,7 +161,17 @@ pub fn resolve_default_auth_dir(runtime_dir: &Path) -> (PathBuf, bool) {
         let p = PathBuf::from(local_app_data)
             .join("Mianchuan.VrcHotUpload")
             .join("auth");
-        return (p, false);
+        if is_dir_writable(&p) {
+            return (p, false);
+        }
     }
-    (runtime_dir.join("auth"), false)
+    let rt_auth = runtime_dir.join("auth");
+    if is_dir_writable(&rt_auth) {
+        return (rt_auth, false);
+    }
+    let tmp_auth = std::env::temp_dir()
+        .join("Mianchuan.VrcHotUpload")
+        .join("auth");
+    let _ = fs::create_dir_all(&tmp_auth);
+    (tmp_auth, false)
 }
