@@ -1,3 +1,5 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
 mod auth_store;
 mod cab_patch;
 mod default_cover;
@@ -47,27 +49,25 @@ struct IpcEnvelope {
     payload: Value,
 }
 
-fn attach_or_hide_console(cli_mode: bool) {
-    if cli_mode {
-        return;
-    }
+fn attach_parent_console_if_cli() {
     #[cfg(windows)]
     unsafe {
         #[link(name = "kernel32")]
         extern "system" {
-            fn FreeConsole() -> i32;
+            fn AttachConsole(dw_process_id: u32) -> i32;
         }
-        FreeConsole();
+        const ATTACH_PARENT_PROCESS: u32 = 0xFFFF_FFFF;
+        let _ = AttachConsole(ATTACH_PARENT_PROCESS);
     }
 }
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     if args.len() > 1 && args[1].starts_with("--") {
+        attach_parent_console_if_cli();
         let code = run_cli(&args[1..]);
         std::process::exit(code);
     }
-    attach_or_hide_console(false);
 
     if let Err(e) = run_gui() {
         eprintln!("GUI 启动失败: {e}");
@@ -345,17 +345,46 @@ fn run_gui() -> Result<(), String> {
     }
 
     let window = WindowBuilder::new()
-        .with_title("眠川 VRC 热上传 v2.0")
+        .with_title(format!("眠川 VRC 热上传 v{}", env!("CARGO_PKG_VERSION")))
         .with_inner_size(LogicalSize::new(1180.0, 780.0))
-        .with_min_inner_size(LogicalSize::new(940.0, 620.0))
+        .with_min_inner_size(LogicalSize::new(1020.0, 640.0))
         .build(&event_loop)
         .map_err(|e| format!("创建窗口失败: {e}"))?;
 
     let ipc_api = api.clone();
     let ipc_pipeline = pipeline.clone();
     let ipc_proxy = proxy.clone();
+    let drop_proxy = proxy.clone();
     let webview = WebViewBuilder::new()
         .with_html(ui_html::INDEX_HTML)
+        .with_background_color((15, 18, 24, 255))
+        .with_drag_drop_handler(move |ev| {
+            match ev {
+                wry::DragDropEvent::Enter { .. } => {
+                    push_event(&drop_proxy, "drag_hover", json!({ "hover": true }));
+                }
+                wry::DragDropEvent::Leave => {
+                    push_event(&drop_proxy, "drag_hover", json!({ "hover": false }));
+                }
+                wry::DragDropEvent::Drop { paths, .. } => {
+                    push_event(&drop_proxy, "drag_hover", json!({ "hover": false }));
+                    if !paths.is_empty() {
+                        let items: Vec<Value> = paths
+                            .iter()
+                            .map(|p| {
+                                json!({
+                                    "path": p.display().to_string(),
+                                    "is_dir": p.is_dir(),
+                                })
+                            })
+                            .collect();
+                        push_event(&drop_proxy, "files_dropped", json!({ "items": items }));
+                    }
+                }
+                _ => {}
+            }
+            true
+        })
         .with_ipc_handler(move |msg| {
             let raw = msg.body().to_string();
             let api_c = ipc_api.clone();
